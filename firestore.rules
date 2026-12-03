@@ -80,7 +80,13 @@ service cloud.firestore {
       allow update: if izinKhusus('jadwal_setuju')
         || (resource.data.by == request.auth.uid && isMember()
             && request.resource.data.st == 'Dibatalkan'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'okBy', 'okAt']));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'okBy', 'okAt']))
+        // pengaju boleh mengubah ruang pengajuannya sendiri (yang sudah disetujui kembali menunggu persetujuan)
+        || (resource.data.by == request.auth.uid && isMember()
+            && resource.data.st in ['Diajukan', 'Disetujui']
+            && request.resource.data.st == 'Diajukan'
+            && request.resource.data.ruang is string
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ruang', 'pindah', 'st', 'okBy', 'okAt']));
     }
     // peminjaman laboratorium: hanya akun yang dicentang aplikasi Waka Sarpras (melihat dan mencatat)
     match /pinjam_lab/{id} {

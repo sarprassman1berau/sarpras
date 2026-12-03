@@ -981,6 +981,13 @@ function jdConflicts(ruang, tgl, mulai, selesai, except) { return jdActive().fil
 const jdNamaRuang = id => (JD_RUANG.find(r => r.id === id) || {}).nama || id;
 const jdPill = st => `<span class="pill ${st === "Disetujui" ? "ok" : st === "Diajukan" ? "warn" : st === "Ditolak" ? "bad" : ""}">${esc(st)}</span>`;
 UI.jd = { wk:ymd(weekStart(new Date())), tab:"kal", form:null, sel:null, fst:"Diajukan", mine:false, tolak:null };
+// pilihan penanggung jawab: nama GTK (daftar pegawai + akun aktif); tetap bisa diketik untuk pihak luar
+function jdPjList() {
+  const m = new Map();
+  for (const p of penerimaList()) if (p.nama) m.set(norm(p.nama).trim(), [p.nama, p.jab || ""]);
+  for (const a of AK.list || []) if (a.nama && !String(a.nama).includes("@") && a.aktif !== false && !m.has(norm(a.nama).trim())) m.set(norm(a.nama).trim(), [a.nama, ""]);
+  return `<datalist id="dl-jdpj">${[...m.values()].sort((x, y) => x[0].localeCompare(y[0], "id")).map(([n, j]) => `<option value="${esc(n)}"${j ? ` label="${esc(j)}"` : ""}>`).join("")}</datalist>`;
+}
 function jdFormHtml() {
   const f = UI.jd.form, G = JD_GRUP[jdG()], dates = jdDates(f), cf = dates.length && f.mulai && f.selesai && f.selesai > f.mulai ? jdConfAll(f, f.ruang) : [];
   const free = f.mulai && f.selesai > f.mulai && dates.length ? jdRooms().filter(r => r.id !== f.ruang && !jdConfAll(f, r.id).length) : [], other = free[0], otherFree = !!other;
@@ -994,7 +1001,7 @@ function jdFormHtml() {
       <div class="full">${!f.tgl || !f.mulai || !f.selesai ? '<p class="hint" style="margin:0">Isi tanggal dan jam untuk mengecek ketersediaan ruang.</p>' : f.selesai <= f.mulai ? '<div class="note bad">Jam selesai harus setelah jam mulai.</div>' : !dates.length ? '<div class="note bad">Tidak ada hari yang dipilih pada rentang tanggal itu.</div>' : cf.length ? `<div class="note bad"><b>Bentrok</b> dengan ${cf.map(({ t, b }) => `${dates.length > 1 ? esc(HARI[parseYmd(t).getDay()].slice(0, 3) + " " + parseYmd(t).getDate() + ": ") : ""}${esc(b.mulai)}–${esc(b.selesai)} ${esc(b.kegiatan)} (${esc(b.st.toLowerCase())})`).join("; ")}.${otherFree ? ` Kosong di jam yang sama: ${free.map(r => `<button class="link" data-jdr="${r.id}">${esc(r.nama)}</button>`).join(", ")}.` : ""}</div>` : `<div class="note" style="border-color:var(--ok);background:var(--ok-soft)">${f.tgl < ymd(new Date()) ? "<b>Tanggal sudah lewat</b>: pengajuan dicatat sebagai riwayat pemakaian. " : ""}${esc(jdNamaRuang(f.ruang))} kosong pada ${esc(HARI[parseYmd(f.tgl).getDay()])}, ${esc(tglID(f.tgl))} pukul ${esc(f.mulai)}–${esc(f.selesai)}.</div>`}</div>
       <label class="f full">Nama kegiatan<input id="jf-keg" value="${esc(f.kegiatan || "")}" placeholder="${esc(G.ph)}"></label>
       <label class="f">${jdG() === "lab" ? "Kelas / mapel / penyelenggara" : "Unit / penyelenggara"}<input id="jf-unit" value="${esc(f.unit || "")}" placeholder="${esc(G.unit)}"></label>
-      <label class="f">Penanggung jawab<input id="jf-pj" value="${esc(f.pj || "")}"></label>
+      <label class="f">Penanggung jawab<input id="jf-pj" list="dl-jdpj" value="${esc(f.pj || "")}" placeholder="pilih nama GTK atau ketik nama lain" autocomplete="off"></label>${jdPjList()}
       <label class="f">No. HP penanggung jawab<input id="jf-hp" value="${esc(f.hp || "")}" inputmode="tel"></label>
       <label class="f">Perkiraan peserta<input id="jf-peserta" type="number" min="0" value="${esc(f.peserta || "")}"></label>
       <div class="full"><span class="f" style="display:block;margin-bottom:6px">Kebutuhan</span><div style="display:flex;flex-wrap:wrap;gap:6px 16px">${JD_BUTUH.map((o, i) => `<label class="ck"><input type="checkbox" id="jf-b${i}" ${(f.butuh || []).includes(o) ? "checked" : ""}> ${o}</label>`).join("")}</div></div>
@@ -1017,13 +1024,47 @@ function jdDetail(b) {
     <dl class="kv" style="margin-top:10px"><dt>Ruang</dt><dd>${esc(jdNamaRuang(b.ruang))}</dd><dt>Waktu</dt><dd>${esc(jdRange(b))} · ${esc(b.mulai)}–${esc(b.selesai)}${b.seri ? `<div class="sm">${jdSeri(b).map(x => `${esc(HARI[parseYmd(x.tgl).getDay()].slice(0, 3))} ${parseYmd(x.tgl).getDate()}/${parseYmd(x.tgl).getMonth() + 1} ${x.st !== b.st ? jdPill(x.st) : ""}`).join(" · ")}</div>` : ""}</dd>
     <dt>Unit</dt><dd>${esc(b.unit || "—")}</dd><dt>Penanggung jawab</dt><dd>${esc(b.pj || "—")}${b.hp ? " · " + esc(b.hp) : ""}</dd><dt>Peserta</dt><dd>${b.peserta ? fmt(+b.peserta) + " orang" : "—"}</dd>
     <dt>Kebutuhan</dt><dd>${esc((b.butuh || []).join(", ") || "—")}</dd>${b.ket ? `<dt>Keterangan</dt><dd>${esc(b.ket)}</dd>` : ""}
-    <dt>Diajukan</dt><dd>${esc(nameOf(b.by))} · ${esc(tglJam(b.at))}</dd>${b.okBy ? `<dt>${b.st === "Ditolak" ? "Ditolak" : b.st === "Dibatalkan" ? "Dibatalkan" : "Disetujui"} oleh</dt><dd>${esc(nameOf(b.okBy))} · ${esc(tglJam(b.okAt))}${b.alasan ? "<br>Alasan: " + esc(b.alasan) : ""}</dd>` : ""}</dl>
+    <dt>Diajukan</dt><dd>${esc(nameOf(b.by))} · ${esc(tglJam(b.at))}</dd>${b.pindah ? `<dt>Ruang diubah</dt><dd>dari ${esc(jdNamaRuang(b.pindah.dari))} oleh ${esc(nameOf(b.pindah.oleh))} · ${esc(tglJam(b.pindah.at))}</dd>` : ""}${b.okBy ? `<dt>${b.st === "Ditolak" ? "Ditolak" : b.st === "Dibatalkan" ? "Dibatalkan" : "Disetujui"} oleh</dt><dd>${esc(nameOf(b.okBy))} · ${esc(tglJam(b.okAt))}${b.alasan ? "<br>Alasan: " + esc(b.alasan) : ""}</dd>` : ""}</dl>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
       ${aprv && b.st === "Diajukan" ? `<button class="primary" data-jdok="${esc(b._id)}">Setujui</button>` : ""}
       ${aprv && b.st === "Diajukan" ? (UI.jd.tolak === b._id ? `<input id="jd-alasan" placeholder="alasan penolakan" style="min-width:220px"><button class="danger" data-jdno="${esc(b._id)}">Tolak</button>` : `<button class="danger" data-jdtolak="${esc(b._id)}">Tolak…</button>`) : ""}
+      ${aktif && (mine || aprv) && jdRooms().length > 1 && UI.jd.pindah !== b._id ? `<button data-jdpindah="${esc(b._id)}">Ubah ruang</button>` : ""}
       ${aktif && (mine || aprv) ? `<button class="ghost" data-jdbatal="${esc(b._id)}">Batalkan peminjaman${b.seri ? " (semua hari)" : ""}</button>${b.seri && jdSeri(b).length > 1 ? `<button class="ghost" data-jdbatal1="${esc(b._id)}">Batalkan hari ${esc(tglID(b.tgl))} saja</button>` : ""}` : ""}
-    </div></section>`;
+    </div>${UI.jd.pindah === b._id ? jdPindahHtml(b, aprv) : ""}</section>`;
 }
+// ubah ruang peminjaman (mis. salah pilih Aula / Ruang Multimedia)
+function jdPindahHtml(b, aprv) {
+  const P = UI.jd.pf || {}, seri = jdSeri(b).filter(x => x.st === "Diajukan" || x.st === "Disetujui"), list = P.semua === false ? [b] : seri;
+  const ke = P.ruang && P.ruang !== b.ruang ? P.ruang : "", cf = ke ? list.flatMap(x => jdConflicts(ke, x.tgl, x.mulai, x.selesai).filter(c => !list.some(y => y._id === c._id)).map(c => ({ x, c }))) : [];
+  return `<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><p class="sectionlabel" style="margin:0 0 6px">Ubah ruang</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><label class="f">Pindahkan ke<select id="jp-ruang"><option value="">— pilih ruang —</option>${jdRooms().filter(r => r.id !== b.ruang).map(r => `<option value="${r.id}" ${ke === r.id ? "selected" : ""}>${esc(r.nama)}</option>`).join("")}</select></label>
+    ${seri.length > 1 ? `<label class="ck"><input type="checkbox" id="jp-semua" ${P.semua === false ? "" : "checked"}> Semua hari (${seri.length} hari)</label>` : ""}</div>
+    ${ke ? (cf.length ? `<div class="note bad" style="margin-top:8px"><b>${esc(jdNamaRuang(ke))} sudah dipakai:</b> ${cf.map(({ x, c }) => `${esc(tglID(x.tgl))} ${esc(c.mulai)}–${esc(c.selesai)} ${esc(c.kegiatan)}`).join("; ")}.</div>` : `<div class="note" style="margin-top:8px;border-color:var(--ok);background:var(--ok-soft)">${esc(jdNamaRuang(ke))} kosong pada ${list.length > 1 ? list.length + " hari itu" : "waktu itu"}.${!aprv && b.st === "Disetujui" ? " Karena ruangnya berubah, peminjaman perlu disetujui ulang." : ""}</div>`) : ""}
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="primary" id="jp-simpan" ${ke && !cf.length ? "" : "disabled"}>Simpan</button><button class="ghost" data-jdpindah="">Batal</button></div></div>`;
+}
+async function jdPindah(id) {
+  const b = jdData().find(x => x._id === id), P = UI.jd.pf || {}; if (!b || !P.ruang) return;
+  const aprv = jdCan("jadwal_setuju"), list = (P.semua === false ? [b] : jdSeri(b)).filter(x => x.st === "Diajukan" || x.st === "Disetujui");
+  if (list.some(x => jdConflicts(P.ruang, x.tgl, x.mulai, x.selesai).some(c => !list.some(y => y._id === c._id)))) { toast("Ruang tujuan sudah terpakai pada waktu itu."); return; }
+  try {
+    const at = new Date().toISOString();
+    for (const x of list) { const patch = { ruang:P.ruang, pindah:{ dari:x.ruang, oleh:S.me || "", at } };
+      if (!aprv && x.st === "Disetujui") Object.assign(patch, { st:"Diajukan", okBy:"", okAt:"" });
+      await db.doc(jdCol() + "/" + x._id).update(patch); }
+    toast(`Ruang diubah ke ${jdNamaRuang(P.ruang)}${list.length > 1 ? " (" + list.length + " hari)" : ""}.${!aprv && list.some(x => x.st === "Disetujui") ? " Menunggu persetujuan ulang." : ""}`);
+    UI.jd.pindah = null; UI.jd.pf = null; render();
+  } catch (e) { toast(e && e.code === "permission-denied" ? "Ditolak. Aturan Firebase belum diperbarui, atau akun Anda tidak berhak mengubah peminjaman ini." : "Gagal menyimpan. Periksa koneksi."); }
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t || (current !== "jadwal" && current !== "lab" && current !== "gtk")) return;
+  if (t.dataset.jdpindah != null) { UI.jd.pindah = t.dataset.jdpindah || null; UI.jd.pf = { ruang:"", semua:true }; render(); }
+  if (t.id === "jp-simpan") jdPindah(UI.jd.pindah);
+});
+document.addEventListener("change", e => {
+  const t = e.target; if (!UI.jd.pf) return;
+  if (t.id === "jp-ruang") { UI.jd.pf.ruang = t.value; render(); }
+  if (t.id === "jp-semua") { UI.jd.pf.semua = t.checked; render(); }
+});
 function vJadwal() {
   if (jdG() === "lab") setTimeout(jdMoveLab, 0);
   const J = UI.jd, ws = parseYmd(J.wk), days = [...Array(7)].map((_, i) => addDays(ws, i)), td = ymd(new Date());
