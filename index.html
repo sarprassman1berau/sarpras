@@ -981,6 +981,19 @@ function jdConflicts(ruang, tgl, mulai, selesai, except) { return jdActive().fil
 const jdNamaRuang = id => (JD_RUANG.find(r => r.id === id) || {}).nama || id;
 const jdPill = st => `<span class="pill ${st === "Disetujui" ? "ok" : st === "Diajukan" ? "warn" : st === "Ditolak" ? "bad" : ""}">${esc(st)}</span>`;
 UI.jd = { wk:ymd(weekStart(new Date())), tab:"kal", form:null, sel:null, fst:"Diajukan", mine:false, tolak:null };
+// pilihan posisi/letak: ruang + nama GTK (tetap bisa diketik bebas)
+function posList(id) {
+  const seen = new Set(), opt = [];
+  for (const r of ruangList()) { const k = norm(r).trim(); if (!seen.has(k)) { seen.add(k); opt.push(`<option value="${esc(r)}" label="ruang">`); } }
+  for (const [n, j] of gtkNames()) { const k = norm(n).trim(); if (!seen.has(k)) { seen.add(k); opt.push(`<option value="${esc(n)}" label="${esc(j ? "GTK · " + j : "GTK")}">`); } }
+  return `<datalist id="${id}">${opt.join("")}</datalist>`;
+}
+function gtkNames() {
+  const m = new Map();
+  for (const p of penerimaList()) if (p.nama) m.set(norm(p.nama).trim(), [p.nama, p.jab || ""]);
+  for (const a of AK.list || []) if (a.nama && !String(a.nama).includes("@") && a.aktif !== false && !m.has(norm(a.nama).trim())) m.set(norm(a.nama).trim(), [a.nama, ""]);
+  return [...m.values()].sort((x, y) => x[0].localeCompare(y[0], "id"));
+}
 // pilihan penanggung jawab: nama GTK (daftar pegawai + akun aktif); tetap bisa diketik untuk pihak luar
 function jdPjList() {
   const m = new Map();
@@ -1400,7 +1413,7 @@ function bulkPanel() {
     ${canU && fields.length ? `<p class="sectionlabel">Kelengkapan · ${esc(KIB_FMT[kat].judul)}</p><div class="fgrid">${fields.map((f, i) => `<label class="f">${esc(f.l)}<input id="bk-${i}" data-bk="1" data-bkl="${esc(f.l)}" type="${f.u === "tgl" ? "date" : "text"}" value="${bkv("bk-" + i)}" placeholder="kosong = tidak diubah"></label>`).join("")}</div>` : canU && !kat ? '<div class="note info">Aset terpilih berasal dari beberapa golongan, jadi kelengkapan data KIB tidak bisa diisi sekaligus. Kolom di bawah tetap bisa.</div>' : ""}
     ${canU ? `<p class="sectionlabel" style="margin-top:12px">Pencatatan & penempatan</p><div class="fgrid">
       <label class="f">Diserahkan ke<select id="bk-pj" data-bk="1">${penerimaOptions((UI.bulk.v || {})["bk-pj"] || "", "— tidak diubah —")}</select></label>
-      ${inp("bk-lok", "Posisi / lokasi", "text", 'list="dl-ruangbk"')}<datalist id="dl-ruangbk">${ruangList().map(r => `<option value="${esc(r)}">`).join("")}</datalist>
+      ${inp("bk-lok", "Posisi / lokasi", "text", 'list="dl-ruangbk"')}${posList("dl-ruangbk")}
       ${inp("bk-untuk", "Peruntukan", "text", 'list="dl-untuk"')}${untukList()}
       <label class="f">Sumber dana<input id="bk-sumber" data-bk="1" list="dl-sumberbk" value="${bkv("bk-sumber")}" placeholder="kosong = tidak diubah"><datalist id="dl-sumberbk">${SUMBER_DANA.map(o => `<option value="${esc(o)}">`).join("")}</datalist></label>
       ${inp("bk-spj", "No. SPJ / kuitansi")}${inp("bk-sp2d", "No. SP2D")}
@@ -2013,7 +2026,7 @@ function renderDrawer() {
   root.innerHTML = `<div class="scrim" id="d-scrim"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="Detail">${html}</aside>
     <datalist id="dl-peg">${pegList().map(p => `<option value="${esc(p.nama)}">`).join("")}</datalist>
     ${untukList()}
-    <datalist id="dl-ruang">${ruangList().map(r => `<option value="${esc(r)}">`).join("")}</datalist>`;
+    ${posList("dl-ruang")}`;
   for (const [id, v] of Object.entries(keep)) { const el = document.getElementById(id); if (!el) continue; if (el.type === "checkbox") el.checked = v; else el.value = v; }
   for (const sel of root.querySelectorAll("select[data-sumber]")) { const inp = document.getElementById(sel.dataset.sumber); if (inp) inp.hidden = sel.value !== "__lain"; }
   if (keepKond !== null) { const seg = root.querySelector("#d-kondseg"); if (seg) for (const b of seg.querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.k === keepKond ? "true" : "false"); }
@@ -2055,7 +2068,7 @@ function drawerItem(x) {
           <label class="f full">Diserahkan ke<select id="d-pj">${penerimaOptions(x.pj || "", "— belum diserahkan ke siapa pun —")}</select><span class="hint" id="d-pjinfo">${x.pj ? esc(pjInfo(findPeg(x.pj))) : "Pilih pegawai penanggung jawab. Untuk bukti tertulis, buat BAST penyerahan."}</span></label>
           <label class="f full">Batas waktu penggunaan<input id="d-batas" type="date" value="${esc(x.batas || "")}"><span class="hint">${x.pj ? masaLabel(x) || "dari BAST penyerahan; kosongkan bila tanpa batas" : "diisi bila barang diserahkan ke pegawai"}</span></label>
           <label class="f full">Peruntukan<input id="d-untuk" list="dl-untuk" value="${esc(x.untuk || "")}" placeholder="pilih atau ketik, mis. Pembelajaran di kelas"></label>
-          <label class="f full">Posisi / letak<input id="d-lok" list="dl-ruang" value="${esc(x.lokasi || "")}" placeholder="pilih ruang, mis. G.I.L1.R1 · Ruang BK"></label>
+          <label class="f full">Posisi / letak<input id="d-lok" list="dl-ruang" value="${esc(x.lokasi || "")}" placeholder="pilih ruang atau nama GTK, atau ketik sendiri" autocomplete="off"></label>
           </fieldset><fieldset class="full fgrid fs" ${drawerItem.canK ? "" : "disabled"}>
           <div class="full"><span class="f" style="margin-bottom:6px;display:block">Kondisi</span><div class="seg" id="d-kondseg">${KOND.map(o => `<button type="button" data-k="${o}" aria-pressed="${o === k}">${o}</button>`).join("")}${k && !KOND.includes(k) ? `<span class="pill warn" title="nilai lama">${esc(k)}</span>` : ""}</div></div>
           <label class="f">Tanggal cek<input id="d-tcek" type="date" value="${esc(isoDate(x.tcek))}"></label>
@@ -2104,7 +2117,7 @@ function drawerNew() {
     <label class="f">No. SPJ / kuitansi<input id="n-spj"></label><label class="f">No. SP2D<input id="n-sp2d"></label><label class="f">No. registrasi internal<input id="n-reg" class="mono"></label>
     <label class="f full">Status pencatatan<select id="n-sip"><option value="0" ${sub === "tak" ? "selected" : ""}>Tidak tercatat di SIPBMD</option><option value="bospda" ${sub === "bospda" ? "selected" : ""}>BOSP Daerah oleh cabang dinas · menunggu SIPBMD</option><option value="1">Sudah tercatat di SIPBMD (isi kode dan no. register)</option></select></label>
     <label class="f">Kode aset SIPBMD<input id="n-kode" class="mono"></label><label class="f">No. register SIPBMD<input id="n-noreg" class="mono"></label>
-    <label class="f full">Posisi / letak<input id="n-lok" list="dl-ruang"></label>
+    <label class="f full">Posisi / letak<input id="n-lok" list="dl-ruang" placeholder="pilih ruang atau nama GTK, atau ketik sendiri" autocomplete="off"></label>
   </div>
   <div id="n-unitbox" hidden><label class="ck"><input type="checkbox" id="n-unit"> <span><b>Catat per unit</b> — nomor register SIPBMD, nomor registrasi internal, dan posisi berbeda untuk tiap unit<br><span class="hint">Disimpan sebagai catatan aset terpisah (satu per unit), sehingga tampil sendiri-sendiri di daftar dan rekap aset.</span></span></label>
     <div id="n-units" style="margin-top:8px"></div></div>
@@ -2491,7 +2504,7 @@ function vBast() {
         <label class="f full">${tarik ? "Alasan penarikan (umum)" : "Peruntukan"}<input id="b-untuk" ${tarik ? "" : 'list="dl-untuk"'} value="${esc(f.untuk)}" placeholder="${tarik ? "mis. pegawai pindah tugas, barang rusak, purna tugas" : "pilih atau ketik, mis. Pembelajaran di kelas"}"></label>
       </div>
       ${untukList()}
-      <datalist id="dl-ruang2">${ruangList().map(r => `<option value="${esc(r)}">`).join("")}</datalist>
+      ${posList("dl-ruang2")}
       ${f.p ? (() => { const held = allItems().visible.filter(x => x.pj === f.p && !picked.has(x.key)); if (!held.length) return ""; const hs = f.hsel || (f.hsel = new Set());
         return `<div class="heldbox"><p class="sectionlabel" style="margin:0 0 6px">Barang yang tercatat diserahkan ke ${esc(f.p.split(",")[0])} (${held.length}) · pilih yang dibuatkan BAST</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:6px"><button class="link sm" id="bh-nobast">Centang yang belum ber-BAST (${held.filter(x => !x.bast).length})</button><button class="link sm" id="bh-all">Centang semua</button><button class="link sm" id="bh-none">Kosongkan centang</button></div>
@@ -5456,9 +5469,8 @@ document.addEventListener("click", async e => {
         const sipU = doc.sip, k0 = val("n-kode"), nrs = units.map(u => u.noreg).filter(Boolean), dup = nrs.filter((v, i) => nrs.indexOf(v) !== i);
         if (sipU && !k0) { toast("Isi Kode aset SIPBMD."); break; }
         if (sipU && nrs.length < units.length) { toast("Isi no. register SIPBMD untuk setiap unit (atau pilih status Tidak tercatat)."); break; }
-        if (dup.length) { toast("No. register SIPBMD dobel: " + [...new Set(dup)].join(", ")); break; }
-        const ada = sipU ? nrs.filter(nr => allItems().list.some(x => x.sip && !x.hidden && kkey(x.kode, x.noreg) === kkey(k0, nr))) : [];
-        if (ada.length) { toast("Sudah ada di aplikasi: kode " + k0 + " no. register " + ada.slice(0, 5).join(", ") + (ada.length > 5 ? ", …" : "")); break; }
+        // kode + no. register yang sama boleh disimpan (di SIPBMD pun ada register kembar); cukup diberi tahu
+        const ada = sipU ? nrs.filter(nr => allItems().list.some(x => x.sip && !x.hidden && kkey(x.kode, x.noreg) === kkey(k0, nr))) : [], kembar = [...new Set([...dup, ...ada])];
         const rg = units.map(u => u.reg).filter(Boolean), dupR = rg.filter((v, i) => rg.indexOf(v) !== i);
         if (dupR.length) { toast("No. registrasi internal dobel: " + [...new Set(dupR)].join(", ")); break; }
         const batch = uid("tb"), n = units.length; t.disabled = true;
@@ -5467,7 +5479,7 @@ document.addEventListener("click", async e => {
             for (let i = 0; i < n; i++) { const u = units[i];
               await W.set("aset_baru/" + uid("n"), clean(Object.assign({}, doc, { jml:1, noreg:sipU ? u.noreg : (u.noreg || ""), reg:u.reg || "", lokasi:u.lokasi || doc.lokasi || "", batchIn:batch, ket:[doc.ket, `unit ${i + 1} dari ${n}`].filter(Boolean).join(" · ") }))); }
           });
-          toast(isMaster() ? `${n} aset ditambahkan sebagai catatan terpisah.` : `${n} aset dikirim untuk validasi master.`); closeDrawer();
+          toast((isMaster() ? `${n} aset ditambahkan sebagai catatan terpisah.` : `${n} aset dikirim untuk validasi master.`) + (kembar.length ? ` Catatan: no. register ${kembar.slice(0, 5).join(", ")}${kembar.length > 5 ? ", …" : ""} kembar dengan data lain (tetap disimpan).` : "")); closeDrawer();
           const dest = doc.grp === "bospda" ? "bospda" : !doc.sip ? "tak" : kat; if (dest !== sub) location.hash = "aset-" + dest; else render();
         } catch (err) { t.disabled = false; writeErr(err); }
         break;
