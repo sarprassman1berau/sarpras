@@ -91,6 +91,11 @@ Semua tempat unggah foto (detail aset, catatan temuan, foto ruang, BAST, BAST ba
 - **BAST Penarikan** wajib mengisi **kondisi terkini** dan **alasan penarikan** setiap barang (alasan umum dipakai bila alasan per barang kosong); keduanya tercetak di tabel BAST.
 - Saat BAST penarikan disimpan, kondisi terkini langsung menjadi kondisi barang (tanggal cek = tanggal BAST, pemeriksa = Pihak Kedua, catatan = alasan), sehingga ikut ke Rekap, Pemeliharaan & Perbaikan (Rusak Sedang), Usulan Penghapusan (Rusak Berat/Hilang), Unduh KIB, Buku Induk, dan Per Pemegang. Dari akun operator perubahan ini menunggu validasi master seperti biasa.
 
+### Tambah aset banyak: isian per unit
+- Form **Tambah aset**: bila Jumlah > 1 muncul pilihan **Catat per unit** (`nUnitsRender`, `nUnitsData`): tabel per unit berisi No. register SIPBMD, No. registrasi internal, dan Posisi/letak. Tombol **Isi berurutan** mengisi dari nomor unit pertama (`incStr`: 101→102…, INV-009→INV-010, nol di depan dipertahankan); **Posisi sama semua** menyalin posisi di atas.
+- Disimpan sebagai catatan `aset_baru` terpisah (jml 1 per unit, `batchIn` sama, keterangan "unit i dari n") dalam satu `W.group` → tampil sendiri-sendiri di daftar, KIB, Buku Induk, rekap; satu baris di Riwayat & Urungkan. Dicek: kode wajib bila tercatat SIPBMD, no. register tidak boleh kosong/dobel/sudah ada di aplikasi, no. registrasi internal tidak dobel.
+- **Import Excel aset** dengan *Pecah per unit*: kolom No. registrasi, Lokasi/Posisi, Pemegang, Serial number boleh berisi rentang (`expandList`: "INV-001 s.d. INV-010", "101-110") atau daftar dipisah titik koma; bila jumlahnya sama dengan jumlah barang, dibagikan per unit.
+
 ### Nomor SP2D (aset & persediaan)
 - Field `sp2d` pada aset: detail aset (bagian Pencatatan, di samping No. SPJ), form Tambah aset, Isi sekaligus, import Excel aset (kolom berjudul "SP2D"/"No SP2D"; kolom "No SPJ/kuitansi/bukti" juga kini terbaca), templat import aset, unduh Excel aset ("No SP2D"), riwayat aset, dan otomatis dari Kertas Kerja Modal (`k.sp2d`). Ikut pindah saat aset dipasangkan ke SIPBMD.
 - Persediaan masuk: kolom *No. SP2D* (`psd_trx.sp2d`), tampil di daftar transaksi dan kartu stok, bisa dicari, dan ikut di unduhan Excel persediaan masuk.

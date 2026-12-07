@@ -1542,7 +1542,8 @@ function aiDocs() {
   const A = UI.ai, bos = sub === "bospda", batch = "imp" + Date.now().toString(36), docs = [];
   for (const r of A.rows || []) {
     const n = A.pecah ? r.jml : 1, kat = aiKat(r.katv, A.kat);
-    for (let i = 0; i < n; i++) docs.push(clean({ kat, nama:r.nama, merek:r.merek, spes:[r.spes, r.bahan].filter(Boolean).join(" · "), sn:r.sn, sumber:r.sumber || (bos ? "BOSP Daerah" : ""), spj:r.spj, sp2d:r.sp2d, th:r.th, tgl:r.tgl || "", reg:r.reg, jml:A.pecah ? 1 : r.jml, harga:Math.round(r.harga || 0), sip:false, grp:bos ? "bospda" : "", lokasi:r.lokasi, pj:r.pj, ket:[r.simda ? "Kode SIMDA: " + r.simda : "", r.ket, A.pecah && n > 1 ? `unit ${i + 1} dari ${n}` : ""].filter(Boolean).join(" · "), impBatch:batch, dibuat:new Date().toISOString(), oleh:S.me || "" }));
+    const lst = k => { const L = A.pecah && n > 1 ? expandList(r[k]) : null; return L && L.length === n ? L : null; }, regL = lst("reg"), lokL = lst("lokasi"), pjL = lst("pj"), snL = lst("sn");
+    for (let i = 0; i < n; i++) docs.push(clean({ kat, nama:r.nama, merek:r.merek, spes:[r.spes, r.bahan].filter(Boolean).join(" · "), sn:snL ? snL[i] : r.sn, sumber:r.sumber || (bos ? "BOSP Daerah" : ""), spj:r.spj, sp2d:r.sp2d, th:r.th, tgl:r.tgl || "", reg:regL ? regL[i] : r.reg, jml:A.pecah ? 1 : r.jml, harga:Math.round(r.harga || 0), sip:false, grp:bos ? "bospda" : "", lokasi:lokL ? lokL[i] : r.lokasi, pj:pjL ? pjL[i] : r.pj, ket:[r.simda ? "Kode SIMDA: " + r.simda : "", r.ket, A.pecah && n > 1 ? `unit ${i + 1} dari ${n}` : ""].filter(Boolean).join(" · "), impBatch:batch, dibuat:new Date().toISOString(), oleh:S.me || "" }));
   }
   return docs;
 }
@@ -1552,7 +1553,7 @@ function aiPanel() {
     <p class="hint" style="margin:4px 0 10px">File Excel berisi daftar barang dengan kolom seperti: Nama Barang, Merek, Spesifikasi, Serial Number, Sumber, Tahun Pengadaan, Tanggal Penerimaan, Nomor Registrasi, Jumlah, Harga per Unit, Keterangan. Judul kolom dikenali otomatis. Semua aset masuk sebagai ${bos ? "<b>BOSP Daerah · menunggu SIPBMD</b>" : "<b>tidak tercatat di SIPBMD</b>"}. ${tplBtn("aset")}</p>
     <div class="fgrid"><label class="upload" for="ai-file" style="aspect-ratio:auto;min-height:70px">${A.file ? `<b>${esc(A.file)}</b>klik untuk ganti file` : "<b>+ Pilih file Excel</b>.xlsx atau .xls"}<input id="ai-file" type="file" accept=".xlsx,.xls,.csv" hidden></label>
       <div><label class="f">Golongan (bila file tidak punya kolom golongan)<select id="ai-kat">${KAT.map(k => `<option value="${k.id}" ${A.kat === k.id ? "selected" : ""}>${k.kib} · ${k.nama}</option>`).join("")}</select></label>
-      <label class="ck" style="margin-top:8px"><input type="checkbox" id="ai-pecah" ${A.pecah ? "checked" : ""}><span>Pecah per unit<br><span class="hint">Barang berjumlah 10 menjadi 10 catatan, supaya pemegang, lokasi, kondisi, dan foto bisa diisi per unit. Matikan untuk menyimpan satu catatan dengan jumlahnya.</span></span></label></div></div>
+      <label class="ck" style="margin-top:8px"><input type="checkbox" id="ai-pecah" ${A.pecah ? "checked" : ""}><span>Pecah per unit<br><span class="hint">Barang berjumlah 10 menjadi 10 catatan, supaya pemegang, lokasi, kondisi, dan foto bisa diisi per unit. Nomor registrasi, lokasi, pemegang, atau serial number per unit bisa ditulis sebagai rentang (<i>INV-001 s.d. INV-010</i>, <i>101-110</i>) atau dipisah titik koma (<i>Lab Kimia; Lab Fisika; …</i>) sebanyak jumlah barangnya. Matikan untuk menyimpan satu catatan dengan jumlahnya.</span></span></label></div></div>
     ${A.err ? `<div class="note bad" style="margin-top:8px">${esc(A.err)}</div>` : ""}
     ${A.rows ? `<p style="margin:10px 0 6px" id="ai-sum"><b>${fmt(A.rows.length)}</b> baris barang terbaca → <b>${fmt(docs.length)}</b> catatan aset · nilai ${rp(tot)}</p><p class="hint" style="margin:0 0 6px">Jumlah dan harga satuan bisa dikoreksi langsung di tabel sebelum diimport.</p>
       <div class="tablebox" style="max-height:280px;overflow:auto"><table><thead><tr><th>Nama barang</th><th>Spesifikasi</th><th>Tahun</th><th class="num">Jml</th><th class="num">Harga satuan (Rp)</th><th class="num">Subtotal</th><th>Sumber</th><th>Keterangan</th></tr></thead><tbody>${A.rows.map((r, i) => `<tr><td>${esc(r.nama)}${r.merek ? `<div class="sm">${esc(r.merek)}</div>` : ""}</td><td class="sm">${esc(r.spes)}</td><td>${esc(r.th || "-")}</td><td class="num"><input data-aih="${i}:jml" type="number" min="1" step="1" value="${esc(r.jml)}" style="width:70px;text-align:right"></td><td class="num"><input data-aih="${i}:harga" type="number" min="0" step="any" value="${esc(Math.round(r.harga || 0))}" style="width:130px;text-align:right${r.hEdit ? ";border-color:var(--accent)" : ""}"></td><td class="num" data-aisub="1">${rp((r.harga || 0) * (r.jml || 1))}</td><td class="sm">${esc(r.sumber || (bos ? "BOSP Daerah" : ""))}</td><td class="sm">${esc(r.ket)}</td></tr>`).join("")}</tbody></table></div>
@@ -2104,8 +2105,54 @@ function drawerNew() {
     <label class="f full">Status pencatatan<select id="n-sip"><option value="0" ${sub === "tak" ? "selected" : ""}>Tidak tercatat di SIPBMD</option><option value="bospda" ${sub === "bospda" ? "selected" : ""}>BOSP Daerah oleh cabang dinas · menunggu SIPBMD</option><option value="1">Sudah tercatat di SIPBMD (isi kode dan no. register)</option></select></label>
     <label class="f">Kode aset SIPBMD<input id="n-kode" class="mono"></label><label class="f">No. register SIPBMD<input id="n-noreg" class="mono"></label>
     <label class="f full">Posisi / letak<input id="n-lok" list="dl-ruang"></label>
-  </div><div><button class="primary" id="n-save">Simpan aset</button></div></div>`;
+  </div>
+  <div id="n-unitbox" hidden><label class="ck"><input type="checkbox" id="n-unit"> <span><b>Catat per unit</b> — nomor register SIPBMD, nomor registrasi internal, dan posisi berbeda untuk tiap unit<br><span class="hint">Disimpan sebagai catatan aset terpisah (satu per unit), sehingga tampil sendiri-sendiri di daftar dan rekap aset.</span></span></label>
+    <div id="n-units" style="margin-top:8px"></div></div>
+  <div><button class="primary" id="n-save">Simpan aset</button></div></div>`;
 }
+/* ---- tambah aset banyak: isian per unit ---- */
+// menaikkan angka terakhir dalam teks dengan mempertahankan nol di depan: "INV-009" + 2 -> "INV-011"
+function incStr(v, k) {
+  const m = String(v || "").match(/^(.*?)(\d+)(\D*)$/); if (!m) return k ? "" : String(v || "");
+  const n = String(+m[2] + k); return m[1] + (n.length < m[2].length ? n.padStart(m[2].length, "0") : n) + m[3];
+}
+// "101-110", "101 s.d. 110", "INV-001 s/d INV-005", "a; b; c" -> daftar; null bila bukan daftar/rentang
+function expandList(v) {
+  const t = String(v || "").trim(); if (!t) return null;
+  const r = t.match(/^(.*?\d+)\s*(?:-|–|s\.?\s*d\.?|s\/d|sampai)\s*(.*\d+)$/i);
+  if (r) { const a = r[1].trim(), b0 = r[2].trim(), b = /^\d+$/.test(b0) ? a.replace(/\d+$/, d => b0.padStart(d.length, "0")) : b0, na = +(a.match(/(\d+)\D*$/) || [])[1], nb = +(b.match(/(\d+)\D*$/) || [])[1];
+    if (na >= 0 && nb >= na && nb - na < 2000 && a.replace(/\d+(\D*)$/, "") === b.replace(/\d+(\D*)$/, "")) return [...Array(nb - na + 1)].map((_, i) => incStr(a, i)); }
+  if (/[;\n,]/.test(t)) return t.split(/[;\n,]/).map(x => x.trim()).filter(Boolean);
+  return null;
+}
+function nUnitsRender() {
+  const box = $("#n-unitbox"), el = $("#n-units"); if (!box || !el) return;
+  const n = Math.max(1, Math.min(500, Math.round(+val("n-jml") || 1))); box.hidden = n < 2;
+  const on = n > 1 && $("#n-unit") && $("#n-unit").checked; for (const id of ["n-noreg", "n-reg"]) { const i = $("#" + id); if (i) { i.disabled = !!on; i.placeholder = on ? "diisi per unit di bawah" : ""; } }
+  if (!on) { el.innerHTML = ""; return; }
+  const old = [...el.querySelectorAll("tr[data-u]")].map(tr => ({ nr:tr.querySelector("[data-uf=noreg]").value, rg:tr.querySelector("[data-uf=reg]").value, lk:tr.querySelector("[data-uf=lok]").value })), sip = val("n-sip") === "1";
+  el.innerHTML = `<div class="fgrid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr));align-items:end">
+      <label class="f">No. register SIPBMD unit 1<input id="nu-s1" class="mono" placeholder="${sip ? "mis. 101" : "bila sudah ada"}"></label>
+      <label class="f">No. registrasi internal unit 1<input id="nu-s2" class="mono" value="${esc($("#n-reg") ? $("#n-reg").value : "")}" placeholder="mis. INV-2025-001"></label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="nu-seq" type="button">Isi berurutan</button><button id="nu-lok" type="button" class="ghost">Posisi sama semua</button></div></div>
+    <p class="hint" style="margin:6px 0">Isi nomor unit pertama lalu tekan <b>Isi berurutan</b> (101, 102, 103 … / INV-001, INV-002 …), atau ketik satu per satu. Posisi diisi per unit; kosong = memakai Posisi / letak di atas.</p>
+    <div class="tablebox" style="max-height:340px;overflow:auto"><table><thead><tr><th style="width:44px">Unit</th><th>No. register SIPBMD</th><th>No. registrasi internal</th><th>Posisi / letak</th></tr></thead><tbody>
+    ${[...Array(n)].map((_, i) => { const o = old[i] || {}; return `<tr data-u="${i}"><td class="num">${i + 1}</td><td><input data-uf="noreg" class="mono" value="${esc(o.nr || "")}"></td><td><input data-uf="reg" class="mono" value="${esc(o.rg || "")}"></td><td><input data-uf="lok" list="dl-ruang" value="${esc(o.lk || "")}"></td></tr>`; }).join("")}
+    </tbody></table></div>`;
+}
+function nUnitsData() {
+  if (!$("#n-unit") || !$("#n-unit").checked || $("#n-unitbox").hidden) return null;
+  return [...document.querySelectorAll("#n-units tr[data-u]")].map(tr => ({ noreg:tr.querySelector("[data-uf=noreg]").value.trim(), reg:tr.querySelector("[data-uf=reg]").value.trim(), lokasi:tr.querySelector("[data-uf=lok]").value.trim() }));
+}
+document.addEventListener("input", e => { if (e.target.id === "n-jml") nUnitsRender(); });
+document.addEventListener("change", e => { if (e.target.id === "n-unit" || e.target.id === "n-sip") nUnitsRender(); });
+document.addEventListener("click", e => {
+  const b = e.target.closest("#nu-seq, #nu-lok"); if (!b) return;
+  const rows = [...document.querySelectorAll("#n-units tr[data-u]")];
+  if (b.id === "nu-seq") { const s1 = val("nu-s1"), s2 = val("nu-s2"); if (!s1 && !s2) { toast("Isi nomor unit pertama dulu."); return; }
+    rows.forEach((tr, i) => { if (s1) tr.querySelector("[data-uf=noreg]").value = incStr(s1, i); if (s2) tr.querySelector("[data-uf=reg]").value = incStr(s2, i); }); }
+  if (b.id === "nu-lok") { const l = val("n-lok"); if (!l) { toast("Isi Posisi / letak di atas dulu."); return; } rows.forEach(tr => tr.querySelector("[data-uf=lok]").value = l); }
+});
 
 /* ================= photos ================= */
 async function compress(file) {
@@ -5403,8 +5450,28 @@ document.addEventListener("click", async e => {
     case "n-save": {
       if (!db) { toast("Data belum terhubung."); break; }
       const nama = val("n-nama"); if (!nama) { toast("Isi nama aset."); break; }
-      const id = uid("n"), kat = val("n-kat");
+      const id = uid("n"), kat = val("n-kat"), units = nUnitsData();
       const doc = { kat, nama, merek:val("n-merek"), spes:val("n-spes"), jml:Math.max(1, +val("n-jml") || 1), harga:+val("n-harga") || 0, tgl:val("n-tgl"), th:yearOf(val("n-tgl")), sumber:val("n-sumber"), spj:val("n-spj"), sp2d:val("n-sp2d"), reg:val("n-reg"), sip:val("n-sip") === "1", grp:val("n-sip") === "bospda" ? "bospda" : "", sumber:val("n-sip") === "bospda" && !val("n-sumber") ? "BOSP Daerah" : val("n-sumber"), kode:val("n-kode"), noreg:val("n-noreg"), lokasi:val("n-lok"), dibuat:new Date().toISOString(), oleh:S.me || "" };
+      if (units) {
+        const sipU = doc.sip, k0 = val("n-kode"), nrs = units.map(u => u.noreg).filter(Boolean), dup = nrs.filter((v, i) => nrs.indexOf(v) !== i);
+        if (sipU && !k0) { toast("Isi Kode aset SIPBMD."); break; }
+        if (sipU && nrs.length < units.length) { toast("Isi no. register SIPBMD untuk setiap unit (atau pilih status Tidak tercatat)."); break; }
+        if (dup.length) { toast("No. register SIPBMD dobel: " + [...new Set(dup)].join(", ")); break; }
+        const ada = sipU ? nrs.filter(nr => allItems().list.some(x => x.sip && !x.hidden && kkey(x.kode, x.noreg) === kkey(k0, nr))) : [];
+        if (ada.length) { toast("Sudah ada di aplikasi: kode " + k0 + " no. register " + ada.slice(0, 5).join(", ") + (ada.length > 5 ? ", …" : "")); break; }
+        const rg = units.map(u => u.reg).filter(Boolean), dupR = rg.filter((v, i) => rg.indexOf(v) !== i);
+        if (dupR.length) { toast("No. registrasi internal dobel: " + [...new Set(dupR)].join(", ")); break; }
+        const batch = uid("tb"), n = units.length; t.disabled = true;
+        try {
+          await W.group(`Tambah ${n} aset ${nama} (per unit)`, async () => {
+            for (let i = 0; i < n; i++) { const u = units[i];
+              await W.set("aset_baru/" + uid("n"), clean(Object.assign({}, doc, { jml:1, noreg:sipU ? u.noreg : (u.noreg || ""), reg:u.reg || "", lokasi:u.lokasi || doc.lokasi || "", batchIn:batch, ket:[doc.ket, `unit ${i + 1} dari ${n}`].filter(Boolean).join(" · ") }))); }
+          });
+          toast(isMaster() ? `${n} aset ditambahkan sebagai catatan terpisah.` : `${n} aset dikirim untuk validasi master.`); closeDrawer();
+          const dest = doc.grp === "bospda" ? "bospda" : !doc.sip ? "tak" : kat; if (dest !== sub) location.hash = "aset-" + dest; else render();
+        } catch (err) { t.disabled = false; writeErr(err); }
+        break;
+      }
       try { await W.set("aset_baru/" + id, doc); toast("Aset ditambahkan."); if (isMaster()) drawer = { mode:"item", key:"N|" + id, fresh:true }; else closeDrawer(); { const dest = doc.grp === "bospda" ? "bospda" : !doc.sip ? "tak" : kat; if (dest !== sub) location.hash = "aset-" + dest; } } catch (err) { writeErr(err); }
       break;
     }
