@@ -985,6 +985,10 @@ UI.jd = { wk:ymd(weekStart(new Date())), tab:"kal", form:null, sel:null, fst:"Di
 function posList(id) {
   const seen = new Set(), opt = [];
   for (const r of ruangList()) { const k = norm(r).trim(); if (!seen.has(k)) { seen.add(k); opt.push(`<option value="${esc(r)}" label="ruang">`); } }
+  // posisi/kode ruang yang sudah pernah dimasukkan pada aset lain (paling sering dipakai lebih dulu)
+  const used = new Map(); for (const x of allItems().list) { const v = String(x.lokasi || "").trim(); if (v && !x.hidden) used.set(v, (used.get(v) || 0) + 1); }
+  for (const [v, c] of [...used].sort((a, b) => b[1] - a[1]).slice(0, 600)) { const k = norm(v).trim(); if (!seen.has(k)) { seen.add(k); opt.push(`<option value="${esc(v)}" label="pernah dipakai · ${fmt(c)} aset">`); } }
+  for (const r of S.ruang) { const k = norm(r.kode || "").trim(); if (r.kode && !seen.has(k)) { seen.add(k); opt.push(`<option value="${esc(r.kode)}" label="kode ruang · ${esc(r.nama || "")}">`); } }
   for (const [n, j] of gtkNames()) { const k = norm(n).trim(); if (!seen.has(k)) { seen.add(k); opt.push(`<option value="${esc(n)}" label="${esc(j ? "GTK · " + j : "GTK")}">`); } }
   return `<datalist id="${id}">${opt.join("")}</datalist>`;
 }
