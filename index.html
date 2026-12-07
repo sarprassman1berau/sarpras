@@ -947,8 +947,9 @@ document.addEventListener("input", e => { if (e.target.id === "pl-q") { UI.pl.q 
 document.addEventListener("change", e => { if (e.target.id === "pl-jenis") { UI.pl.jenis = e.target.value; render(); } if (e.target.id === "pl-th") { UI.pl.th = e.target.value; render(); } if (e.target.id === "h-th") { UI.hapus.th = e.target.value; render(); } });
 
 /* ================= aplikasi: jadwal ruang (Aula & Multimedia) ================= */
-const JD_RUANG = [{ id:"aula", nama:"Aula", g:"aula" }, { id:"mm", nama:"Ruang Multimedia", g:"aula" },
-  { id:"komp1", nama:"Lab Komputer 1", g:"lab" }, { id:"komp2", nama:"Lab Komputer 2", g:"lab" }, { id:"kimia", nama:"Lab Kimia", g:"lab" }, { id:"fisika", nama:"Lab Fisika", g:"lab" }, { id:"biologi", nama:"Lab Biologi", g:"lab" }];
+// kode ruang mengikuti SK Penamaan dan Peruntukan Gedung (Revisi I, 2026)
+const JD_RUANG = [{ id:"aula", nama:"Aula", g:"aula", kode:"G.V.L1.R2" }, { id:"mm", nama:"Ruang Multimedia", g:"aula", kode:"G.III.L1.R2" },
+  { id:"komp1", nama:"Lab Komputer 1", g:"lab", kode:"G.III.L2.R1" }, { id:"komp2", nama:"Lab Komputer 2", g:"lab", kode:"G.III.L2.R5" }, { id:"kimia", nama:"Lab Kimia", g:"lab", kode:"G.III.L1.R4" }, { id:"fisika", nama:"Lab Fisika", g:"lab", kode:"G.III.L1.R1" }, { id:"biologi", nama:"Lab Biologi", g:"lab", kode:"G.III.L1.R5" }];
 const JD_GRUP = { aula:{ judul:"Jadwal Penggunaan Aula dan Multimedia", ruang:"Aula dan Ruang Multimedia", ph:"mis. Rapat komite, Sosialisasi PPDB, Pelatihan guru", unit:"mis. Kesiswaan, OSIS, Kurikulum" },
   lab:{ judul:"Peminjaman Laboratorium", ruang:"Lab Komputer 1, Lab Komputer 2, Lab Kimia, Lab Fisika, dan Lab Biologi", ph:"mis. Praktikum titrasi asam basa, Ujian berbasis komputer", unit:"mis. Kelas XI-2 · Kimia, atau panitia ujian" } };
 const JD_BUTUH_G = { aula:["Proyektor / layar", "Sound system", "Mikrofon", "Kursi tambahan", "Meja tamu", "AC dinyalakan", "Dokumentasi"], lab:["Komputer / PC", "Proyektor / layar", "Alat praktikum", "Bahan praktikum", "Laboran / pendamping", "Jaringan internet", "AC dinyalakan"] };
@@ -1102,7 +1103,7 @@ function vJadwal() {
   ${J.tab === "rekap" ? jdRekapHtml() : J.tab === "kal" ? `
   <div class="toolbar" style="align-items:center"><button data-jdwk="-7" aria-label="Minggu sebelumnya">‹ Sebelumnya</button><b style="min-width:220px;text-align:center">${esc(tglID(ymd(days[0])))} – ${esc(tglID(ymd(days[6])))}</b><button data-jdwk="7" aria-label="Minggu berikutnya">Berikutnya ›</button><button class="ghost" data-jdwk="0">Minggu ini</button>
     <span class="sp"></span><span class="sm"><span class="pill ok">Disetujui</span> <span class="pill warn">Menunggu persetujuan</span></span></div>
-  <div class="tablebox"><table class="jd-week" style="${rooms.length > 3 ? "min-width:" + (120 + rooms.length * 170) + "px" : ""}"><thead><tr><th style="width:120px">Hari</th>${rooms.map(r => `<th>${r.nama}</th>`).join("")}</tr></thead><tbody>
+  <div class="tablebox"><table class="jd-week" style="${rooms.length > 3 ? "min-width:" + (120 + rooms.length * 170) + "px" : ""}"><thead><tr><th style="width:120px">Hari</th>${rooms.map(r => `<th>${r.nama}${r.kode ? `<div class="sm mono" style="font-weight:400">${r.kode}</div>` : ""}</th>`).join("")}</tr></thead><tbody>
   ${days.map(d => `<tr class="${ymd(d) === td ? "jd-today" : ""}"><th scope="row" style="text-transform:none;letter-spacing:0"><b>${HARI[d.getDay()]}</b><div class="sm">${d.getDate()} ${BULAN[d.getMonth()].slice(0, 3)}</div>${ymd(d) === td ? '<span class="pill acc">hari ini</span>' : ""}</th>${rooms.map(r => cell(r, d)).join("")}</tr>`).join("")}
   </tbody></table></div>` : `
   <div class="toolbar"><div class="chips">${["Diajukan", "Disetujui", "Ditolak", "Dibatalkan", ""].map(s2 => `<button class="chip" data-jdfst="${s2}" aria-pressed="${J.fst === s2}">${s2 || "Semua"}</button>`).join("")}</div><label class="ck"><input type="checkbox" id="jd-mine" ${J.mine ? "checked" : ""}> Pengajuan saya saja</label><span class="sp"></span><button id="jd-xlsx" ${jdData().length ? "" : "disabled"}>Unduh Excel</button></div>
@@ -2503,7 +2504,7 @@ function vBast() {
         <label class="f">Jabatan<input id="b-jab" value="${esc(f.jab ?? "")}"></label>
         <label class="f">Tanggal<input id="b-tgl" type="date" value="${esc(f.tgl)}"></label>
         <label class="f">Nomor surat<input id="b-nomor" class="mono" value="${esc(f.nomor)}"></label>
-        ${tarik ? "" : `<label class="f full">Posisi barang setelah diserahkan<input id="b-lok" list="dl-ruang2" value="${esc(f.lok || "")}" placeholder="opsional, mis. G.II.L1.R3 · Lab Fisika"></label>`}
+        ${tarik ? "" : `<label class="f full">Posisi barang setelah diserahkan<input id="b-lok" list="dl-ruang2" value="${esc(f.lok || "")}" placeholder="opsional, mis. G.III.L1.R1 · Laboratorium Fisika"></label>`}
         ${tarik ? "" : `<label class="f">Batas waktu penggunaan<input id="b-batas" type="date" value="${esc(f.batas || "")}"></label><div class="f" style="align-self:end"><div class="chips">${[["1 tahun", addYears(f.tgl, 1)], ["Akhir tahun ajaran", akhirTA(f.tgl)], ["2 tahun", addYears(f.tgl, 2)]].map(([l, v]) => `<button type="button" class="chip" data-bbatas="${v}" aria-pressed="${f.batas === v}">${l}</button>`).join("")}<button type="button" class="chip" data-bbatas="" aria-pressed="${!f.batas}">Tanpa batas</button></div></div>`}
         <label class="f full">${tarik ? "Alasan penarikan (umum)" : "Peruntukan"}<input id="b-untuk" ${tarik ? "" : 'list="dl-untuk"'} value="${esc(f.untuk)}" placeholder="${tarik ? "mis. pegawai pindah tugas, barang rusak, purna tugas" : "pilih atau ketik, mis. Pembelajaran di kelas"}"></label>
       </div>
@@ -3865,7 +3866,7 @@ function gtkJadwal() {
     return `<td>${b.map(x => `<div style="border-left:3px solid var(--${x.st === "Disetujui" ? "ok" : "warn"});padding-left:8px;margin-bottom:6px"><b class="mono">${esc(x.mulai)}–${esc(x.selesai)}</b> ${esc(x.kegiatan)}<div class="sm">${esc(x.unit || "")}${x.st !== "Disetujui" ? " · menunggu persetujuan" : ""}</div></div>`).join("") || '<span class="faint sm">kosong</span>'}</td>`; };
   const rooms = jdRooms("aula");
   return `<div class="toolbar" style="align-items:center"><button data-gwk="-1">‹ Sebelumnya</button><b style="min-width:220px;text-align:center">${esc(tglID(ymd(days[0])))} – ${esc(tglID(ymd(days[6])))}</b><button data-gwk="1">Berikutnya ›</button><button class="ghost" data-gwk="0">Minggu ini</button><span class="sp"></span><span class="sm"><span class="pill ok">Disetujui</span> <span class="pill warn">Menunggu persetujuan</span></span></div>
-  <div class="tablebox"><table class="jd-week" style="${rooms.length > 3 ? "min-width:" + (120 + rooms.length * 170) + "px" : ""}"><thead><tr><th style="width:120px">Hari</th>${rooms.map(r => `<th>${r.nama}</th>`).join("")}</tr></thead><tbody>${days.map(d => `<tr class="${ymd(d) === td ? "jd-today" : ""}"><th scope="row" style="text-transform:none;letter-spacing:0"><b>${HARI[d.getDay()]}</b><div class="sm">${d.getDate()} ${BULAN[d.getMonth()].slice(0, 3)}</div></th>${rooms.map(r => cell(r, d)).join("")}</tr>`).join("")}</tbody></table></div>
+  <div class="tablebox"><table class="jd-week" style="${rooms.length > 3 ? "min-width:" + (120 + rooms.length * 170) + "px" : ""}"><thead><tr><th style="width:120px">Hari</th>${rooms.map(r => `<th>${r.nama}${r.kode ? `<div class="sm mono" style="font-weight:400">${r.kode}</div>` : ""}</th>`).join("")}</tr></thead><tbody>${days.map(d => `<tr class="${ymd(d) === td ? "jd-today" : ""}"><th scope="row" style="text-transform:none;letter-spacing:0"><b>${HARI[d.getDay()]}</b><div class="sm">${d.getDate()} ${BULAN[d.getMonth()].slice(0, 3)}</div></th>${rooms.map(r => cell(r, d)).join("")}</tr>`).join("")}</tbody></table></div>
   ${appAccess("jadwal") ? '<p class="hint">Untuk mengajukan pemakaian ruang, buka aplikasi <a href="#jadwal">Jadwal Penggunaan Aula dan Multimedia</a>.</p>' : '<p class="hint">Pengajuan pemakaian ruang dilakukan oleh akun yang berwenang.</p>'}`;
 }
 
@@ -4067,8 +4068,8 @@ function vRuang() {
   const byLt = {}; for (const r of rooms) (byLt[r.lantai || "1"] = byLt[r.lantai || "1"] || []).push(r);
   return `<h2>Kondisi ruangan per gedung</h2>
   <p class="lead">Data prasarana untuk isian Dapodik: bangunan, ruang di setiap lantai, ukuran, jenis prasarana, dan kondisinya. Data ini terpisah dari aset Gedung dan Bangunan di SIPBMD.</p>
-  <div class="toolbar"><span class="sp"></span>${isMaster() ? '<button id="rg-imp">Import</button>' : ""}<button id="rg-xlsx" ${S.ruang.length ? "" : "disabled"}>Unduh untuk Dapodik (Excel)</button>${can("ruang") ? '<button class="primary" id="rg-newg">Tambah gedung</button>' : ""}</div>
-  ${f.imp ? ruangImportPanel() : ""}
+  <div class="toolbar"><span class="sp"></span>${isMaster() ? '<button id="sk-open">Sesuaikan dengan SK</button><button id="rg-imp">Import</button>' : ""}<button id="rg-xlsx" ${S.ruang.length ? "" : "disabled"}>Unduh untuk Dapodik (Excel)</button>${can("ruang") ? '<button class="primary" id="rg-newg">Tambah gedung</button>' : ""}</div>
+  ${f.sk ? skPanel() : ""}${f.imp ? ruangImportPanel() : ""}
   ${gl.length ? `<nav class="kib" style="grid-template-columns:repeat(${Math.min(gl.length, 8)},minmax(140px,1fr))" aria-label="Gedung">${gl.map(x => { const rs = ruangOf(x._id); return `<a href="#ruang" data-gsel="${esc(x._id)}" ${x._id === f.g ? 'aria-current="page"' : ""}><span class="h">${esc(x.kode || "")}${x.lantai ? " · " + esc(x.lantai) + " lantai" : ""}</span><span class="n">${esc(x.nama)}</span><span class="c">${fmt(rs.length)} ruang · ${fmt(rs.filter(r => r.kond === "Rusak Berat").length)} rusak berat</span><div style="margin-top:4px">${kondBar(rs)}</div></a>`; }).join("")}</nav>` : `<div class="empty"><b>Belum ada gedung</b>Tambah gedung, lalu isi ruangan di setiap lantainya. Daftar ruang yang sudah ada di Excel bisa diimpor sekaligus.</div>`}
   ${g ? `<section class="panel">
     <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(g.nama)}</h3><div class="muted">${esc([g.kode, g.lantai ? g.lantai + " lantai" : "", g.tahun ? "dibangun " + g.tahun : "", g.panjang && g.lebar ? g.panjang + " × " + g.lebar + " m" : "", g.milik].filter(Boolean).join(" · "))}</div></div>
@@ -4165,6 +4166,95 @@ async function ruangReadFile(file) {
   } catch (e) { I.err = "File tidak bisa dibaca (" + (e.message || e) + ")."; }
   render();
 }
+/* ================= penyesuaian kode ruang dengan SK Kepala Sekolah ================= */
+// SK 400.3.8/600/SMAN1-Berau-I/VII/2026 (Revisi I) — Lampiran I: [kode ruang, peruntukan, jenis prasarana]
+const RUANG_SK = [["G.I.L1.R1", "Ruang BK", "Ruang Konseling"], ["G.I.L1.R2", "Ruang Waka (1)", "Ruang Pimpinan"], ["G.I.L1.R3", "Ruang TU", "Ruang Tata Usaha"], ["G.I.L1.R4", "Ruang Adiwiyata", "Ruang Organisasi Kesiswaan"], ["G.I.L1.R5", "WC Guru (1)", "Jamban"], ["G.I.L1.R6", "Ruang Kepala", "Ruang Pimpinan"], ["G.I.L1.R6.1", "WC Ruang Kepala Sekolah", "Jamban"], ["G.I.L1.R7", "Ruang Waka (2)", "Ruang Pimpinan"], ["G.I.L1.R8", "Ruang Guru", "Ruang Guru"], ["G.I.L1.R9.1", "WC Guru (2)", "Jamban"], ["G.I.L1.R9.2", "WC Guru (3)", "Jamban"], ["G.I.L2.R1", "Ruang Kelas (1)", "Ruang Kelas"], ["G.I.L2.R2", "Ruang Kelas (2)", "Ruang Kelas"], ["G.I.L2.R3", "Ruang Kelas (3)", "Ruang Kelas"], ["G.I.L2.R4", "Ruang Kelas (4)", "Ruang Kelas"], ["G.I.L2.R5", "Ruang Kelas (5)", "Ruang Kelas"], ["G.I.L2.R6", "Ruang Kelas (6)", "Ruang Kelas"], ["G.II.L1.R1", "Ruang Kelas (7)", "Ruang Kelas"], ["G.II.L1.R2", "Ruang Kelas (8)", "Ruang Kelas"], ["G.II.L1.R3.1", "WC Siswa Perempuan (1)", "Jamban"], ["G.II.L1.R3.2", "WC Siswa Perempuan (2)", "Jamban"], ["G.II.L1.R3.3", "WC Siswa Perempuan (3)", "Jamban"], ["G.II.L1.R4.1", "WC Siswa Laki-Laki (1)", "Jamban"], ["G.II.L1.R4.2", "WC Siswa Laki-Laki (2)", "Jamban"], ["G.II.L1.R4.3", "WC Siswa Laki-Laki (3)", "Jamban"], ["G.II.L1.R5", "Ruang Kelas (9)", "Ruang Kelas"], ["G.II.L1.R6", "Gudang bawah tangga", "Gudang"], ["G.II.L1.R7", "Ruang Kelas (10)", "Ruang Kelas"], ["G.II.L2.R1", "Ruang Kelas (11)", "Ruang Kelas"], ["G.II.L2.R2", "Ruang OSIS", "Ruang Organisasi Kesiswaan"], ["G.II.L2.R3", "Ruang Kelas (12)", "Ruang Kelas"], ["G.II.L2.R4.1", "WC Siswa Perempuan (4)", "Jamban"], ["G.II.L2.R4.2", "WC Siswa Perempuan (5)", "Jamban"], ["G.II.L2.R4.3", "WC Siswa Perempuan (6)", "Jamban"], ["G.II.L2.R5.1", "WC Siswa Laki-Laki (4)", "Jamban"], ["G.II.L2.R5.2", "WC Siswa Laki-Laki (5)", "Jamban"], ["G.II.L2.R5.3", "WC Siswa Laki-Laki (6)", "Jamban"], ["G.II.L2.R6", "Ruang Kelas (13)", "Ruang Kelas"], ["G.II.L2.R7", "Ruang Kelas (14)", "Ruang Kelas"], ["G.III.L1.R1", "Laboratorium Fisika", "Laboratorium Fisika"], ["G.III.L1.R2", "Ruang Multimedia", "Ruang Multimedia"], ["G.III.L1.R3.1", "WC Siswa Laki-Laki (7)", "Jamban"], ["G.III.L1.R3.2", "WC Siswa Laki-Laki (8)", "Jamban"], ["G.III.L1.R3.3", "WC Siswa Laki-Laki (9)", "Jamban"], ["G.III.L1.R4", "Laboratorium Kimia", "Laboratorium Kimia"], ["G.III.L1.R5", "Laboratorium Biologi", "Laboratorium Biologi"], ["G.III.L1.R6.1", "WC Siswa Perempuan (7)", "Jamban"], ["G.III.L1.R6.2", "WC Siswa Perempuan (8)", "Jamban"], ["G.III.L1.R6.3", "WC Siswa Perempuan (9)", "Jamban"], ["G.III.L1.R7", "Perpustakaan (Pengolahan)", ""], ["G.III.L2.R1", "Laboratorium Komputer (1)", "Laboratorium Komputer"], ["G.III.L2.R2", "Laboratorium Bahasa", "Laboratorium Bahasa"], ["G.III.L2.R3.1", "WC Siswa Laki-Laki (10)", "Jamban"], ["G.III.L2.R3.2", "WC Siswa Laki-Laki (11)", "Jamban"], ["G.III.L2.R3.3", "WC Siswa Laki-Laki (12)", "Jamban"], ["G.III.L2.R4", "Laboratorium IPS", "Laboratorium IPS"], ["G.III.L2.R5", "Laboratorium Komputer (2)", "Laboratorium Komputer"], ["G.III.L2.R6.1", "WC Siswa Perempuan (10)", "Jamban"], ["G.III.L2.R6.2", "WC Siswa Perempuan (11)", "Jamban"], ["G.III.L2.R6.3", "WC Siswa Perempuan (12)", "Jamban"], ["G.III.L2.R7", "Ruang Kepala Laboratorium", ""], ["G.III.L3.R1", "Ruang Smartlens", "Ruang Organisasi Kesiswaan"], ["G.III.L3.R2", "Laboratorium Astronomi", "Laboratorium Astronomi"], ["G.IV.L2.R1.1", "WC Siswa Laki-Laki (13)", "Jamban"], ["G.IV.L2.R1.2", "WC Siswa Laki-Laki (14)", "Jamban"], ["G.IV.L2.R1.3", "WC Siswa Laki-Laki (15)", "Jamban"], ["G.IV.L2.R2", "Ruang Kelas (15)", "Ruang Kelas"], ["G.IV.L2.R3", "Ruang Kelas (16)", "Ruang Kelas"], ["G.IV.L2.R4", "Ruang Kelas (17)", "Ruang Kelas"], ["G.IV.L2.R5", "Ruang Kelas (18)", "Ruang Kelas"], ["G.IV.L2.R6.1", "WC Siswa Perempuan (13)", "Jamban"], ["G.IV.L2.R6.2", "WC Siswa Perempuan (14)", "Jamban"], ["G.IV.L2.R6.3", "WC Siswa Perempuan (15)", "Jamban"], ["G.IV.L2.R6.4", "WC Siswa Perempuan (16)", "Jamban"], ["G.IV.L2.R6.5", "WC Siswa Perempuan (17)", "Jamban"], ["G.IV.L3.R1.1", "WC Siswa Laki-Laki (16)", "Jamban"], ["G.IV.L3.R1.2", "WC Siswa Laki-Laki (17)", "Jamban"], ["G.IV.L3.R1.3", "WC Siswa Laki-Laki (18)", "Jamban"], ["G.IV.L3.R2", "Ruang Kelas (19)", "Ruang Kelas"], ["G.IV.L3.R3", "Ruang Kelas (20)", "Ruang Kelas"], ["G.IV.L3.R4", "Ruang Kelas (21)", "Ruang Kelas"], ["G.IV.L3.R5", "Ruang Kelas (22)", "Ruang Kelas"], ["G.IV.L3.R6.1", "WC Siswa Perempuan (18)", "Jamban"], ["G.IV.L3.R6.2", "WC Siswa Perempuan (19)", "Jamban"], ["G.IV.L3.R6.3", "WC Siswa Perempuan (20)", "Jamban"], ["G.IV.L3.R6.4", "WC Siswa Perempuan (21)", "Jamban"], ["G.IV.L3.R6.5", "WC Siswa Perempuan (22)", "Jamban"], ["G.V.L1.R2", "Aula", "Aula"], ["G.V.L1.R3", "Gudang Aula", "Gudang"], ["G.VI.L1.R1", "Ruang Teater AKBS", "Ruang Kesenian"], ["G.VII.L1.R1", "Perpustakaan-Gazebo Besar (Ruang Baca outdoor)", "Gazebo"], ["G.VII.L1.R2", "Perpustakaan-Gazebo Kecil (Ruang Baca outdoor)", "Gazebo"], ["G.VII.L1.R3", "Perpustakaan (Sirkulasi dan Baca)", "Ruang Perpustakaan"], ["G.VII.L1.R3.1", "Ruang Kepala Perpustakaan", ""], ["G.VII.L1.R4", "WC Perpustakaan", "Jamban"], ["G.VIII.L1.R1", "Ruang Kelas (23)", "Ruang Kelas"], ["G.VIII.L1.R2", "Ruang UKS", "Ruang UKS"], ["G.VIII.L2.R1", "Ruang Ibadah Buddha", "Tempat Beribadah"], ["G.VIII.L2.R2", "Ruang Ibadah Kristen", "Tempat Beribadah"], ["G.VIII.L2.R3", "Ruang Musik", "Ruang Kesenian"], ["G.IX.L1.R1", "Ruang Tari", "Ruang Kesenian"], ["G.X.L1.R1", "Kantin (1)", "Kantin"], ["G.X.L1.R2", "Kantin (2)", "Kantin"], ["G.X.L1.R3", "Kantin (3)", "Kantin"], ["G.XI.L1.R1", "Kantin (4)", "Kantin"], ["G.XI.L1.R2", "Kantin (5)", "Kantin"], ["G.XI.L1.R3", "Gudang belakang", "Gudang"], ["G.XI.L1.R4", "Ruang Sekretariat Pramuka Ki Hajar Dewantara", "Ruang Organisasi Kesiswaan"], ["G.XI.L1.R5", "Ruang Sekretariat Pramuka Dewi Sartika", "Ruang Organisasi Kesiswaan"], ["G.XII.L1.R1", "Masjid", "Tempat Beribadah"], ["G.XII.L1.R2.1", "WC Siswa Laki-Laki (19)", "Jamban"], ["G.XII.L1.R2.2", "WC Siswa Perempuan (23)", "Jamban"]];
+const SK_NO = "400.3.8/600/SMAN1-Berau-I/VII/2026";
+const skLabel = r => r[0] + " · " + r[1];
+const skGk = kode => kode.split(".").slice(0, 2).join(".");
+const skLt = kode => +((kode.match(/\.L(\d+)/) || [])[1] || 1);
+// nama ruang dinormalkan untuk mencocokkan ruang lama dengan peruntukan di SK
+const skTok = t => norm(String(t || "")).replace(/\blab\b\.?/g, "laboratorium").replace(/\bkepsek\b/g, "kepala").replace(/\bkepala sekolah\b/g, "kepala").replace(/\bwakil kepala\b|\bwakasek\b/g, "waka").replace(/\btoilet\b/g, "wc").replace(/\bputra\b|\bpria\b/g, "laki laki").replace(/\bputri\b|\bwanita\b/g, "perempuan")
+  .replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(w => w && w !== "ruang" && w !== "r");
+const skSim = (a, b) => { const A = new Set(skTok(a)), B = new Set(skTok(b)); if (!A.size || !B.size) return 0; let n = 0; for (const x of A) if (B.has(x)) n++; return n / Math.max(A.size, B.size); };
+// pasangan ruang lama ↔ kode SK: dicocokkan menurut nama (bukan kode, karena penomoran SK baru bisa berbeda)
+function skSuggest() {
+  const pairs = [];
+  RUANG_SK.forEach((k, i) => { for (const r of S.ruang) { let v = skSim(r.nama, k[1]); if (skTok(r.nama).join(" ") === skTok(k[1]).join(" ")) v = 1.1; if (v >= 0.6) pairs.push({ i, r, v:v + (norm(r.kode) === norm(k[0]) ? 0.05 : 0) }); } });
+  pairs.sort((a, b) => b.v - a.v);
+  const map = {}, used = new Set();
+  for (const p of pairs) if (map[p.i] == null && !used.has(p.r._id)) { map[p.i] = p.r._id; used.add(p.r._id); }
+  return map;
+}
+// posisi aset lama -> posisi baru "kode · peruntukan"
+function skLokMap(map) {
+  const m = new Map(), key = v => norm(String(v || "")).replace(/\s+/g, " ").trim(), byName = {};
+  RUANG_SK.forEach(k => { const n = key(k[1]); byName[n] = byName[n] ? null : k; });
+  RUANG_SK.forEach(k => { const lab = skLabel(k); m.set(key(k[0]), lab); m.set(key(lab), lab); if (byName[key(k[1])]) m.set(key(k[1]), lab); });
+  // arti kode/nama lama mengikuti daftar ruang lama di aplikasi (ditimpa setelah kode SK)
+  RUANG_SK.forEach((k, i) => { const lab = skLabel(k), r = map[i] && S.ruang.find(x => x._id === map[i]);
+    if (r) { if (r.kode) { m.set(key(r.kode + " · " + r.nama), lab); m.set(key(r.kode), lab); } if (r.nama && S.ruang.filter(x => key(x.nama) === key(r.nama)).length === 1) m.set(key(r.nama), lab); } });
+  return v => { const t = key(v); if (!t) return null; if (m.has(t)) return m.get(t); const c = t.split(" · ")[0]; return m.has(c) && /^g\.[ivx]+\.l\d/.test(c) ? m.get(c) : null; };
+}
+function skPlan() {
+  const K = UI.rg.sk, map = K.map, f = skLokMap(map), lok = [];
+  for (const x of allItems().list) { if (x.hidden || !x.lokasi) continue; const n = f(x.lokasi); if (n && n !== x.lokasi) lok.push({ x, dari:x.lokasi, ke:n }); }
+  const usedR = new Set(Object.values(map).filter(Boolean)), lama = S.ruang.filter(r => !usedR.has(r._id));
+  const gks = [...new Set(RUANG_SK.map(k => skGk(k[0])))], gnew = gks.filter(gk => !S.gdg.some(g => norm(g.kode) === norm(gk) || norm(g.nama) === norm("Gedung " + gk.slice(2))));
+  return { lok, lama, gks, gnew, ubah:RUANG_SK.filter((k, i) => map[i]).length, baru:RUANG_SK.filter((k, i) => !map[i]).length };
+}
+function skPanel() {
+  const K = UI.rg.sk, P = skPlan(), opts = S.ruang.slice().sort((a, b) => String(a.kode).localeCompare(String(b.kode), "id", { numeric:true }));
+  const byL = {}; for (const c of P.lok) { const k = c.dari + " → " + c.ke; byL[k] = (byL[k] || 0) + 1; }
+  return `<section class="panel" style="margin-bottom:14px;border-color:var(--accent)"><div style="display:flex;gap:10px;align-items:baseline"><h3 style="flex:1;margin:0">Sesuaikan kode ruang dengan SK Kepala Sekolah</h3><button class="ghost" id="sk-close">Tutup</button></div>
+    <p class="hint" style="margin:4px 0 10px">SK Nomor ${SK_NO} (Revisi I) tentang Penamaan dan Peruntukan Gedung Milik Sekolah: ${fmt(RUANG_SK.length)} ruang di ${fmt(P.gks.length)} gedung (G.I–G.XII), kode G.[gedung].L[lantai].R[ruang]. Periksa pasangan ruang lama di kolom kanan; ubah bila keliru. Ukuran, kondisi, foto, dan catatan ruang lama tetap terbawa.</p>
+    <div class="note info"><b>Rencana:</b> ${fmt(P.ubah)} ruang lama diganti kode & namanya · ${fmt(P.baru)} ruang baru dibuat · ${fmt(P.gnew.length)} gedung baru${P.gnew.length ? " (" + P.gnew.join(", ") + ")" : ""} · <b>${fmt(P.lok.length)} aset</b> posisinya diperbarui${P.lama.length ? ` · ${fmt(P.lama.length)} ruang lama tidak ada di SK (tetap disimpan; bisa dihapus manual)` : ""}.</div>
+    <div class="tablebox" style="max-height:420px;overflow:auto;margin-top:8px"><table><thead><tr><th>Kode ruang (SK)</th><th>Peruntukan</th><th class="hide-sm">Jenis prasarana</th><th>Ruang lama di aplikasi</th></tr></thead><tbody>
+    ${RUANG_SK.map((k, i) => `<tr><td class="mono sm" style="white-space:nowrap">${esc(k[0])}</td><td>${esc(k[1])}</td><td class="hide-sm sm">${esc(k[2] || "—")}</td><td><select data-skmap="${i}" style="min-width:200px"><option value="">— ruang baru —</option>${opts.map(r => `<option value="${esc(r._id)}" ${K.map[i] === r._id ? "selected" : ""}>${esc((r.kode ? r.kode + " · " : "") + r.nama)}</option>`).join("")}</select></td></tr>`).join("")}
+    </tbody></table></div>
+    ${P.lama.length ? `<details style="margin-top:8px"><summary class="muted">${fmt(P.lama.length)} ruang lama tidak ada di SK</summary><p class="sm">${P.lama.map(r => esc((r.kode ? r.kode + " · " : "") + r.nama)).join("; ")}</p></details>` : ""}
+    ${P.lok.length ? `<details style="margin-top:8px" open><summary class="muted">Perubahan posisi aset (${fmt(P.lok.length)} aset)</summary><div class="sm" style="max-height:200px;overflow:auto">${Object.entries(byL).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<div>${esc(k)} <b>(${fmt(n)})</b></div>`).join("")}</div></details>` : ""}
+    ${K.busy ? `<div style="margin-top:10px"><div class="bar"><i style="width:${K.total ? Math.round(K.done / K.total * 100) : 0}%"></i></div><p class="hint">Menyimpan ${fmt(K.done)} dari ${fmt(K.total)}… jangan tutup halaman ini.</p></div>` : ""}
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="primary" id="sk-go" ${K.busy ? "disabled" : ""}>Terapkan ke gedung, ruang, dan posisi aset</button><button class="ghost" id="sk-close">Batal</button></div>
+    <p class="hint">Tercatat di Riwayat & Urungkan: bila keliru, tekan ↶ Urungkan.</p></section>`;
+}
+async function skApply() {
+  const K = UI.rg.sk, P = skPlan(), map = K.map; if (K.busy) return;
+  K.busy = true; K.done = 0; K.total = P.gks.length + RUANG_SK.length + P.lok.length; render();
+  try {
+    await W.group(`Sesuaikan kode ruang dengan SK ${SK_NO}`, async () => {
+      const gid = {}; let urut = Math.max(0, ...S.gdg.map(g => g.urut || 0));
+      for (const gk of P.gks) {
+        const lts = Math.max(1, ...RUANG_SK.filter(k => skGk(k[0]) === gk).map(k => skLt(k[0]))), nama = "Gedung " + gk.slice(2);
+        const ex = S.gdg.find(g => norm(g.kode) === norm(gk)) || S.gdg.find(g => norm(g.nama) === norm(nama));
+        if (ex) { gid[gk] = ex._id; if (ex.kode !== gk || ex.nama !== nama || (+ex.lantai || 0) < lts) { const d = Object.assign({}, ex, { kode:gk, nama, lantai:Math.max(+ex.lantai || 0, lts), diubah:new Date().toISOString() }); delete d._id; await W.set("gdg/" + ex._id, clean(d)); } }
+        else { const id = uid("g"); gid[gk] = id; await W.set("gdg/" + id, { kode:gk, nama, lantai:lts, milik:"Milik", urut:++urut, diubah:new Date().toISOString() }); }
+        K.done++; render();
+      }
+      for (let i = 0; i < RUANG_SK.length; i++) {
+        const k = RUANG_SK[i], r = map[i] && S.ruang.find(x => x._id === map[i]), base = r ? Object.assign({}, r) : { kond:"" }; delete base._id;
+        const d = Object.assign(base, { gid:gid[skGk(k[0])], kode:k[0], nama:k[1], jenis:k[2] || base.jenis || "", lantai:skLt(k[0]), sk:SK_NO, diubah:new Date().toISOString() });
+        if (r && r.kode !== k[0]) d.kodeLama = r.kode || "";
+        await W.set("ruang/" + (r ? r._id : uid("r")), clean(d)); K.done++; if (K.done % 10 === 0) render();
+      }
+      for (const c of P.lok) { await saveUpd(c.x.key, { lokasi:c.ke }); K.done++; if (K.done % 20 === 0) render(); }
+    });
+    toast(isMaster() ? `Kode ruang disesuaikan dengan SK: ${fmt(RUANG_SK.length)} ruang, ${fmt(P.lok.length)} posisi aset.` : "Penyesuaian dikirim untuk validasi master.");
+    UI.rg.sk = null; render();
+  } catch (e) { K.busy = false; writeErr(e); render(); }
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("#sk-open, #sk-close, #sk-go"); if (!b) return;
+  if (b.id === "sk-open") { UI.rg.sk = { map:skSuggest(), busy:false }; UI.rg.imp = null; render(); }
+  if (b.id === "sk-close") { UI.rg.sk = null; render(); }
+  if (b.id === "sk-go") skApply();
+});
+document.addEventListener("change", e => {
+  const t = e.target; if (t.dataset.skmap == null || !UI.rg.sk) return;
+  const i = +t.dataset.skmap, M = UI.rg.sk.map;
+  if (t.value) for (const j of Object.keys(M)) if (+j !== i && M[j] === t.value) delete M[j]; // satu ruang lama hanya untuk satu kode SK
+  if (t.value) M[i] = t.value; else delete M[i]; render();
+});
 function ruangImportPanel() {
   const I = UI.rg.imp, gs = [...new Set(I.rows.map(r => r.gk))];
   const dupCodes = Object.entries(I.rows.reduce((m, r) => { if (r.kode) m[r.kode] = (m[r.kode] || 0) + 1; return m; }, {})).filter(([, n]) => n > 1);
