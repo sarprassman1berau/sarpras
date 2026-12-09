@@ -1476,7 +1476,7 @@ document.addEventListener("input", bkKeep);
 document.addEventListener("change", e => {
   bkKeep(e); const t = e.target; if (t.id === "bk-mig") render();
   if (t.dataset && t.dataset.selkey) { if (t.checked) UI.sel.add(t.dataset.selkey); else UI.sel.delete(t.dataset.selkey); render(); }
-  if (t.id === "sel-page") { const f = UI.aset, rows = filterAset(), per = 60, slice = rows.slice(f.page * per, (f.page + 1) * per); for (const x of slice) { if (t.checked) UI.sel.add(x.key); else UI.sel.delete(x.key); } render(); }
+  if (t.id === "sel-page") { const f = UI.aset, rows = filterAset(), per = asetPer(), slice = rows.slice(f.page * per, (f.page + 1) * per); for (const x of slice) { if (t.checked) UI.sel.add(x.key); else UI.sel.delete(x.key); } render(); }
 });
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
@@ -1913,9 +1913,18 @@ function filterAset() {
     return matches(f.q, [x.kode, x.noreg, x.reg, x.nama, x.merek, x.tipe, x.spes, x.sn, x.pj, x.lokasi, x.stpj, x.ket, x.nodok, x.sumber, x.hapusNo]);
   });
 }
+// jumlah baris per halaman di daftar aset (diingat per perangkat)
+const ASET_PER = [50, 100, 200];
+function asetPer() { if (!UI.aset.per) { let v = 50; try { v = +localStorage.getItem("asetPer") || 50; } catch (e) {} UI.aset.per = ASET_PER.includes(v) ? v : 50; } return UI.aset.per; }
+const perSel = () => `<label class="sm" style="display:flex;gap:6px;align-items:center">Tampilkan<select data-aper="1" aria-label="Baris per halaman">${ASET_PER.map(n => `<option value="${n}" ${asetPer() === n ? "selected" : ""}>${n}</option>`).join("")}</select>per halaman</label>`;
+document.addEventListener("change", e => {
+  const t = e.target; if (!t.dataset || !t.dataset.aper) return;
+  const f = UI.aset, first = f.page * asetPer(); f.per = +t.value; f.page = Math.floor(first / f.per);
+  try { localStorage.setItem("asetPer", String(f.per)); } catch (err) {} render();
+});
 function vAset() {
   const isSpecial = isSpecialSub(sub), isTak = sub === "tak", isBos = sub === "bospda", f = UI.aset, k = subMeta(sub), inKat = subItems(sub), rows = filterAset();
-  const per = 60, pages = Math.max(1, Math.ceil(rows.length / per)); f.page = Math.min(f.page, pages - 1);
+  const per = asetPer(), pages = Math.max(1, Math.ceil(rows.length / per)); f.page = Math.min(f.page, pages - 1);
   const slice = rows.slice(f.page * per, (f.page + 1) * per);
   const nSip = inKat.filter(x => x.sip).length, nTak = inKat.length - nSip;
   const gols = [...new Set(inKat.map(x => golOf(x.kode)))].sort();
@@ -1948,7 +1957,7 @@ function vAset() {
   ${isSpecial && UI.ai.open ? aiPanel() : ""}
   ${UI.bi.open ? biPanel() : ""}
   ${selBar(rows)}
-  <div class="tablebox"><table>
+  <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 6px"><span class="sm muted">${rows.length ? `Menampilkan ${fmt(f.page * per + 1)}–${fmt(Math.min(rows.length, (f.page + 1) * per))} dari ${fmt(rows.length)}` : ""}</span>${perSel()}</div><div class="tablebox"><table>
     <thead><tr><th class="selc"><input type="checkbox" id="sel-page" aria-label="Pilih semua di halaman ini" ${slice.length && slice.every(x => UI.sel.has(x.key)) ? "checked" : ""}></th><th></th><th>Kode · No. registrasi</th><th>Aset</th><th>Status</th>${sub === "tanah" ? '<th class="num hide-sm">Luas</th><th class="hide-sm">Dokumen kepemilikan</th>' : sub === "gedung" ? '<th class="num hide-sm">Luas bangunan</th><th class="hide-sm">Konstruksi · status tanah</th>' : '<th class="hide-sm">Diserahkan ke</th><th class="hide-sm">Posisi</th>'}<th>Kondisi</th><th class="num">Nilai</th></tr></thead>
     <tbody>${slice.map(x => `<tr class="rowlink ${x.kond ? "" : "unchecked"} ${UI.sel.has(x.key) ? "selrow" : ""}" tabindex="0" data-key="${esc(x.key)}" ${x.kond ? "" : 'title="Kondisi belum dikonfirmasi"'}>
       <td class="selc"><input type="checkbox" data-selkey="${esc(x.key)}" aria-label="Pilih ${esc(itemNama(x))}" ${UI.sel.has(x.key) ? "checked" : ""}></td>
@@ -1964,7 +1973,7 @@ function vAset() {
       <td class="num">${itemNilai(x) ? rp(itemNilai(x)) : '<span class="faint">—</span>'}</td></tr>`).join("") || `<tr><td colspan="9"><div class="empty"><b>Tidak ada aset yang cocok</b>Ubah kata kunci atau filter, atau tambah aset baru.</div></td></tr>`}</tbody>
     ${rows.length ? asetTotal(rows, slice) : ""}
   </table></div>
-  <div class="pager"><span>${fmt(rows.length)} catatan · ${rp(rows.reduce((t, x) => t + itemNilai(x), 0))}</span><span><button id="a-prev" ${f.page===0?"disabled":""}>Sebelumnya</button> Hal. ${f.page+1}/${pages} <button id="a-next" ${f.page>=pages-1?"disabled":""}>Berikutnya</button></span></div>`;
+  <div class="pager"><span>${fmt(rows.length)} catatan · ${rp(rows.reduce((t, x) => t + itemNilai(x), 0))}</span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${perSel()}<button id="a-prev" ${f.page===0?"disabled":""}>Sebelumnya</button> Hal. ${f.page+1}/${pages} <button id="a-next" ${f.page>=pages-1?"disabled":""}>Berikutnya</button></span></div>`;
 }
 // warna penanda sumber dana di daftar aset
 const sdCls = v => /reguler|bosnas/i.test(v) ? "info" : /daerah|bosda/i.test(v) ? "acc" : /hibah|bantuan/i.test(v) ? "ok" : "line";
@@ -5585,8 +5594,8 @@ document.addEventListener("click", async e => {
       try { await W.set("aset_baru/" + id, doc); toast("Aset ditambahkan."); if (isMaster()) drawer = { mode:"item", key:"N|" + id, fresh:true }; else closeDrawer(); { const dest = doc.grp === "bospda" ? "bospda" : !doc.sip ? "tak" : kat; if (dest !== sub) location.hash = "aset-" + dest; } } catch (err) { writeErr(err); }
       break;
     }
-    case "a-prev": UI.aset.page--; render(); break;
-    case "a-next": UI.aset.page++; render(); break;
+    case "a-prev": UI.aset.page--; render(); window.scrollTo(0, 0); break;
+    case "a-next": UI.aset.page++; render(); window.scrollTo(0, 0); break;
     case "a-xlsx": { const kk = subMeta(sub); xlsxSave(`Aset ${kk.kib} ${kk.nama} ${today()}.xlsx`, [[kk.kib.slice(0, 31), filterAset().map(asetRow)]]); break; }
     case "a-kir": {
       const g = {}; for (const x of filterAset()) { const k = x.lokasi || x.pj || "(belum ada posisi/pemegang)"; (g[k] = g[k] || []).push(x); }
