@@ -91,6 +91,10 @@ Semua tempat unggah foto (detail aset, catatan temuan, foto ruang, BAST, BAST ba
 - **BAST Penarikan** wajib mengisi **kondisi terkini** dan **alasan penarikan** setiap barang (alasan umum dipakai bila alasan per barang kosong); keduanya tercetak di tabel BAST.
 - Saat BAST penarikan disimpan, kondisi terkini langsung menjadi kondisi barang (tanggal cek = tanggal BAST, pemeriksa = Pihak Kedua, catatan = alasan), sehingga ikut ke Rekap, Pemeliharaan & Perbaikan (Rusak Sedang), Usulan Penghapusan (Rusak Berat/Hilang), Unduh KIB, Buku Induk, dan Per Pemegang. Dari akun operator perubahan ini menunggu validasi master seperti biasa.
 
+### Tanya data ke Claude (AI)
+- Beranda → panel **Tanya data ke Claude (AI)** → **Unduh data untuk Claude** (`aiDataExport`, akun yang punya akses aplikasi Aset & Persediaan). Menghasilkan satu Excel "Data Sarpras untuk Claude YYYY-MM-DD.xlsx": Petunjuk (keterangan kolom untuk AI + ringkasan angka), Ringkasan aset (per golongan KIB × kelompok pencatatan: catatan, unit, nilai, kondisi), Aset (`asetRow` + kelompok pencatatan, harga satuan, masa pakai, status pemeliharaan), Ruang (gedung, kode SK, ukuran, kondisi, jumlah aset di ruang), Persediaan stok & transaksi, Pemeliharaan, Peminjaman aula (dan lab bila punya akses Waka), Surat jalan service, Catatan temuan. Data keuangan tidak ikut.
+- File diunggah ke chat Claude atau Project "Ika Sarpras" lalu ditanyakan. Tanpa kunci API/biaya; tidak ada data yang dikirim otomatis.
+
 ### Daftar aset: baris per halaman
 - Pilihan **Tampilkan 50 / 100 / 200 per halaman** di atas dan di bawah tabel aset (`asetPer`, `perSel`, `data-aper`), diingat per perangkat (`localStorage.asetPer`, bawaan 50). Saat diganti, halaman disesuaikan agar baris pertama yang sedang dilihat tetap tampil; di atas tabel tertulis "Menampilkan 1–50 dari N". Tombol halaman menggulir ke atas.
 

@@ -850,8 +850,36 @@ function vHome() {
     </article>`;
   };
   return `<div class="hero"><img src="${LOGO.sekolah}" alt="Logo SMAN 1 Berau"><div><h2>${salam}${nama ? ", " + esc(nama) : ""}</h2><p class="muted" style="margin:2px 0 0">Pilih aplikasi yang ingin dibuka.</p></div></div>
-  <div class="apps">${APPS.map(card).join("")}</div>`;
+  <div class="apps">${APPS.map(card).join("")}</div>
+  ${appAccess("sarpras") ? `<section class="panel" style="margin-top:18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:240px"><h3 style="margin:0 0 4px">Tanya data ke Claude (AI)</h3><p class="muted sm" style="margin:0">Unduh satu file berisi seluruh data aplikasi (aset, ruang, persediaan, pemeliharaan, peminjaman, dll.), lalu unggah ke chat Claude atau Project "Ika Sarpras" dan tanyakan apa saja, misalnya <i>"ada berapa AC tahun 2025 dan di mana saja?"</i>.</p></div><button class="primary" id="ai-data">Unduh data untuk Claude</button></section>` : ""}`;
 }
+/* ================= data untuk Claude (AI): satu file Excel berisi seluruh data aplikasi ================= */
+function aiDataExport() {
+  if (!window.XLSX) { toast("Modul Excel belum termuat. Coba lagi sebentar."); return; }
+  const c = cfg(), now = new Date(), items = allItems().visible, klp = x => isBospda(x) ? "Aset BOSP Daerah belum tercatat SIPBMD" : x.sip ? "SIPBMD" : "Tidak tercatat di SIPBMD";
+  const aset = items.map(x => { const r = asetRow(x); delete r["Foto (tautan)"]; return Object.assign({ "Kelompok pencatatan":klp(x) }, r, { "Harga satuan":Math.round(itemNilai(x) / (x.jml || 1)), "Masa pakai berakhir":x.batas || "", "Status pemeliharaan":(x.pl && x.pl.st) || "" }); });
+  const sum = {}; for (const x of items) { const k = (KATMAP[x.kat] ? KATMAP[x.kat].kib + " " + KATMAP[x.kat].nama : "Lainnya") + " | " + klp(x); const o = sum[k] = sum[k] || { "Golongan":k.split(" | ")[0], "Kelompok pencatatan":k.split(" | ")[1], "Jumlah catatan":0, "Jumlah unit":0, "Nilai":0, "Baik":0, "Rusak Sedang":0, "Rusak Berat":0, "Hilang":0, "Belum dicek":0 };
+    o["Jumlah catatan"]++; o["Jumlah unit"] += x.jml || 1; o["Nilai"] += itemNilai(x); o[x.kond && o[x.kond] != null ? x.kond : "Belum dicek"]++; }
+  const gd = Object.fromEntries(S.gdg.map(g => [g._id, g]));
+  const ruang = S.ruang.slice().sort((a, b) => String(a.kode).localeCompare(String(b.kode), "id", { numeric:true })).map(r => ({ "Gedung":(gd[r.gid] || {}).nama || "", "Kode ruang":r.kode || "", "Nama / peruntukan":r.nama || "", "Jenis prasarana":r.jenis || "", "Lantai":+r.lantai || 1, "Panjang (m)":+r.panjang || "", "Lebar (m)":+r.lebar || "", "Luas (m2)":(+r.panjang || 0) * (+r.lebar || 0) || "", "Kapasitas":+r.kapasitas || "", "Kondisi":r.kond || "Belum dicek", "Keterangan":r.ket || "", "Jumlah aset di ruang ini":items.filter(x => x.lokasi && r.kode && String(x.lokasi).startsWith(r.kode + " ")).length }));
+  const psd = S.psdBarang.map(b => { const l = psdLedger(b._id); return { "Barang":b.nama, "Satuan":b.satuan || "", "Kategori":b.kat || "", "Stok":l.qty, "Nilai stok":Math.round(l.nilai) }; });
+  const trx = S.psdTrx.slice().sort((a, b) => String(a.tgl).localeCompare(String(b.tgl))).map(t => ({ "Tanggal":t.tgl, "Jenis":t.jenis, "Barang":(S.psdBarang.find(b => b._id === t.barang) || {}).nama || "", "Jumlah":+t.jml || 0, "Harga":+t.harga || "", "No bukti":t.bukti || "", "No SP2D":t.sp2d || "", "Sumber dana":t.sumber || "", "Penyedia":t.penyedia || "", "Penerima / unit":[t.penerima, t.unit].filter(Boolean).join(" · ") }));
+  const pl = plRows("semua").map(r => ({ "Jenis":r.t === "ruang" ? "Ruang" : "Aset", "Nama":r.nama, "Kode":r.kode || "", "Posisi":r.lokasi || "", "Kondisi":r.kond || "", "Status":r.st, "Pelaksana":(r.pl || {}).oleh || "", "Tanggal":(r.pl || {}).tgl || "", "Biaya":+(r.pl || {}).biaya || "", "Keterangan":(r.pl || {}).ket || "" }));
+  const pinjam = (g, rows) => rows.slice().sort((a, b) => String(a.tgl + a.mulai).localeCompare(b.tgl + b.mulai)).map(b => ({ "Tanggal":b.tgl, "Mulai":b.mulai, "Selesai":b.selesai, "Ruang":jdNamaRuang(b.ruang), "Kegiatan":b.kegiatan || "", "Unit / kelas":b.unit || "", "Penanggung jawab":b.pj || "", "Peserta":+b.peserta || "", "Status":b.st || "" }));
+  const sj = (S.sjalan || []).flatMap(x => (x.items || []).map(i => ({ "Nomor":x.nomor, "Tanggal keluar":x.tgl, "Penyedia":x.penyedia, "Barang":i.nama, "Kode":i.kode || "", "Kerusakan":i.rusak || "", "Status":i.kembali ? "Kembali" : "Di penyedia", "Tanggal kembali":i.kembali || "", "Hasil":i.hasil ? SJ_HASIL[i.hasil] : "", "Biaya":+i.biaya || "" })));
+  const nt = (S.catatan || []).filter(n => n.val !== false).map(n => ({ "Tanggal":String(n.at || "").slice(0, 10), "Tentang":(n.target || {}).label || "", "Catatan":n.teks || "", "Status":n.st || "Terbuka", "Tindak lanjut":n.tl || "" }));
+  const sheetList = [["Ringkasan aset", "jumlah, nilai, dan kondisi per golongan KIB dan kelompok pencatatan"], ["Aset", "satu baris per catatan aset (kode, no. register, nama, merek, tahun, nilai, sumber dana, posisi, pemegang, kondisi, dll.)"], ["Ruang", "gedung dan ruang (kode ruang sesuai SK), ukuran, kondisi"], ["Persediaan stok", "stok dan nilai tiap barang persediaan saat ini"], ["Persediaan transaksi", "barang masuk dan keluar"], ["Pemeliharaan", "aset/ruang rusak sedang dan status perbaikannya"], ["Peminjaman aula", "jadwal Aula & Ruang Multimedia"], ...(appAccess("waka") ? [["Peminjaman lab", "jadwal laboratorium"]] : []), ["Surat jalan service", "barang yang dibawa keluar untuk diservis"], ["Catatan temuan", "temuan dan tindak lanjutnya"]];
+  const petunjuk = [
+    { "Keterangan":`Data aplikasi Sarpras ${c.sekolah || "SMA Negeri 1 Berau"} — diunduh ${tglID(today())} pukul ${String(now.toTimeString()).slice(0, 5)} oleh ${(m => m ? m.nama || shownLogin(m.email) : "-")(AK.list.find(a => a._id === S.me))}.` },
+    { "Keterangan":"File ini untuk dianalisis oleh Claude (AI). Unggah file ini ke chat Claude, lalu ajukan pertanyaan dalam bahasa Indonesia." },
+    { "Keterangan":"Catatan untuk AI: setiap baris di sheet Aset adalah satu catatan aset; kolom Jumlah > 1 berarti satu catatan mewakili beberapa unit. Nilai = nilai perolehan dalam rupiah (harga satuan × jumlah). Kondisi kosong = Belum dicek. Kode ruang berformat G.[gedung].L[lantai].R[ruang] sesuai SK Penamaan Gedung; kolom Posisi berisi \"kode ruang · nama ruang\" atau nama GTK pemegang." },
+    { "Keterangan":`Ringkas: ${fmt(items.length)} catatan aset (${fmt(items.reduce((t, x) => t + (x.jml || 1), 0))} unit, nilai ${rp(items.reduce((t, x) => t + itemNilai(x), 0))}), ${fmt(S.gdg.length)} gedung, ${fmt(S.ruang.length)} ruang, ${fmt(S.psdBarang.length)} jenis barang persediaan.` },
+    ...sheetList.map(([n, d]) => ({ "Keterangan":`Sheet "${n}": ${d}.` })),
+  ];
+  xlsxSave(`Data Sarpras untuk Claude ${today()}.xlsx`, [["Petunjuk", petunjuk], ["Ringkasan aset", Object.values(sum)], ["Aset", aset], ["Ruang", ruang], ["Persediaan stok", psd], ["Persediaan transaksi", trx], ["Pemeliharaan", pl], ["Peminjaman aula", pinjam("aula", S.pinjam || [])], ...(appAccess("waka") ? [["Peminjaman lab", pinjam("lab", S.pinjamLab || [])]] : []), ["Surat jalan service", sj], ["Catatan temuan", nt]]);
+  toast("File data untuk Claude diunduh. Unggah ke chat Claude lalu ajukan pertanyaan.");
+}
+document.addEventListener("click", e => { if (e.target.closest("#ai-data")) aiDataExport(); });
 document.addEventListener("click", e => {
   const b = e.target.closest("button[data-appgo]"); if (!b) return;
   const a = APPS.find(x => x.id === b.dataset.appgo); if (!a) return;
